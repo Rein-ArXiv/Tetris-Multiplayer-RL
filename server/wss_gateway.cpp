@@ -27,22 +27,41 @@ using tcp=asio::ip::tcp;
 using Error=boost::system::error_code;
 using Clock=std::chrono::steady_clock;
 
+#include "../core/ip_bucket.h"
+
 struct Limits {
+    bool trustProxy=false;
+    bool forwardIp=false;
     size_t total=0;
     std::unordered_map<std::string,size_t> perIp;
     std::set<std::string> origins;
     unsigned short backendPort=7777;
 };
-std::string admission_key(asio::ip::address address) {
-    if(address.is_v4()) return address.to_string();
-    auto bytes=address.to_v6().to_bytes();
-    if(address.to_v6().is_v4_mapped()) {
-        asio::ip::address_v4::bytes_type v4{{bytes[12],bytes[13],bytes[14],bytes[15]}};
-        return asio::ip::address_v4(v4).to_string();
+struct SlotLease {
+    Limits& limits;
+    std::string key;
+    SlotLease(Limits& l, const std::string& ip): limits(l), key(core::ip_bucket_from_text(ip)) {
+        ++limits.perIp[key];
+        ++limits.total;
     }
-    for(size_t i=8;i<16;++i) bytes[i]=0; // one IPv6 /64 shares an admission budget
-    return asio::ip::address_v6(bytes).to_string();
-}
+    SlotLease(const SlotLease&) = delete;
+    void release() {
+        auto it=limits.perIp.find(key);
+        if(it!=limits.perIp.end() && --it->second==0) limits.perIp.erase(it);
+    }
+    bool transfer(const std::string& ip) {
+        auto next=core::ip_bucket_from_text(ip);
+        if(next.empty())return false;
+        if(next==key)return true;
+        auto& count=limits.perIp[next];
+        if(count>=16)return false;
+        ++count;
+        release();
+        key.swap(next);
+        return true;
+    }
+    ~SlotLease(){release();--limits.total;}
+};
 
 class Connection : public std::enable_shared_from_this<Connection> {
     websocket::stream<beast::ssl_stream<beast::tcp_stream>, false> ws_;
@@ -52,7 +71,9 @@ class Connection : public std::enable_shared_from_this<Connection> {
     http::request_parser<http::empty_body> request_;
     std::array<unsigned char,16*1024> backendBuffer_{};
     Limits& limits_;
-    std::string key_;
+    SlotLease lease_;
+    std::string ip_, preface_;
+    unsigned short port_;
     bool closed_=false;
     Clock::time_point budgetAt_=Clock::now();
     double tokens_=128*1024;
@@ -79,6 +100,13 @@ class Connection : public std::enable_shared_from_this<Connection> {
     }
     void from_backend() {
         backend_.async_read_some(asio::buffer(backendBuffer_),[self=shared_from_this()](Error error,size_t size) {
+            if(error==asio::error::eof && !self->closed_) {
+                // The previous WebSocket write completed before this read.
+                self->deadline_.expires_after(std::chrono::seconds(1));
+                self->deadline_.async_wait([self](Error ec){if(!ec)self->close();});
+                self->ws_.async_close(websocket::close_code::normal,[self](Error){self->close();});
+                return;
+            }
             if(self->failed(error))return;
             self->ws_.async_write(asio::buffer(self->backendBuffer_.data(),size),
                 [self](Error error,size_t) {if(!self->failed(error))self->from_backend();});
@@ -89,6 +117,14 @@ class Connection : public std::enable_shared_from_this<Connection> {
             [self=shared_from_this()](Error error,size_t) {
                 if(self->failed(error))return;
                 const auto& req=self->request_.get();
+                if(self->limits_.trustProxy && core::is_loopback(self->ip_)) {
+                    std::string forwarded;
+                    for(const auto& field:req)
+                        if(beast::iequals(field.name_string(),"X-Forwarded-For"))
+                            forwarded=core::forwarded_address(std::string(field.value()));
+                    if(!self->lease_.transfer(forwarded)){self->close();return;}
+                    self->ip_=std::move(forwarded);
+                }
                 const std::string origin(req[http::field::origin]);
                 // Native clients send no Origin and authenticate with the same
                 // single-use ticket. Browser origins must be explicitly listed.
@@ -107,19 +143,25 @@ class Connection : public std::enable_shared_from_this<Connection> {
                             if(self->failed(error))return;
                             self->backend_.set_option(tcp::no_delay(true),error);
                             if(self->failed(error))return;
-                            self->deadline_.cancel();self->from_client();self->from_backend();
+                            auto start=[self](Error ec,size_t) {
+                                if(self->failed(ec))return;
+                                self->deadline_.cancel();self->from_client();self->from_backend();
+                            };
+                            if(!self->limits_.forwardIp){start({},0);return;}
+                            const bool v6=self->ip_.find(':')!=std::string::npos;
+                            self->preface_=std::string(v6?"PROXY TCP6 ":"PROXY TCP4 ")+self->ip_+
+                                (v6?" ::1 ":" 127.0.0.1 ")+std::to_string(self->port_)+" "+
+                                std::to_string(self->limits_.backendPort)+"\r\n";
+                            asio::async_write(self->backend_,asio::buffer(self->preface_),start);
                         });
                 });
             });
     }
 public:
-    Connection(tcp::socket socket,asio::ssl::context& tls,Limits& limits,std::string key)
+    Connection(tcp::socket socket,asio::ssl::context& tls,Limits& limits,std::string ip,unsigned short port)
         :ws_(std::move(socket),tls),backend_(ws_.get_executor()),deadline_(ws_.get_executor()),
-         limits_(limits),key_(std::move(key)) {request_.header_limit(8192);request_.body_limit(0);}
-    ~Connection() {
-        --limits_.total;
-        auto it=limits_.perIp.find(key_);
-        if(it!=limits_.perIp.end() && --it->second==0)limits_.perIp.erase(it);
+         limits_(limits),lease_(limits,ip),ip_(std::move(ip)),port_(port) {
+        request_.header_limit(8192);request_.body_limit(0);
     }
     void run() {
         Error error;
@@ -155,9 +197,11 @@ int main(int argc,char** argv) {
             std::string arg=argv[i];
             if(arg=="--help") {
                 std::cout<<"tetris_wss_gateway --cert chain.pem --key key.pem [--port 8443] [--bind 0.0.0.0]\n"
-                         <<"  [--backend-port 7777] [--origin https://game.example.com] (repeatable)\n"
+                         <<"  [--backend-port 7777] [--forward-client-ip] [--trust-loopback-proxy] [--origin https://game.example.com] (repeatable)\n"
                          <<"Backend is always 127.0.0.1. Start relay with --loopback-only.\n";return 0;
             }
+            if(arg=="--trust-loopback-proxy"){limits.trustProxy=true;continue;}
+            if(arg=="--forward-client-ip"){limits.forwardIp=true;continue;}
             if(i+1==argc)throw std::runtime_error("missing option value");
             std::string value=argv[++i];
             if(arg=="--cert")cert=value;
@@ -172,8 +216,8 @@ int main(int argc,char** argv) {
             } else throw std::runtime_error("unknown option");
         }
         if(cert.empty() || key.empty())throw std::runtime_error("TLS certificate and private key are required");
-        asio::io_context io;
         asio::ssl::context tls(asio::ssl::context::tls_server);
+        asio::io_context io;
         SSL_CTX_set_min_proto_version(tls.native_handle(),TLS1_2_VERSION);
         tls.use_certificate_chain_file(cert);tls.use_private_key_file(key,asio::ssl::context::pem);
         if(SSL_CTX_check_private_key(tls.native_handle())!=1)throw std::runtime_error("certificate/key mismatch");
@@ -184,13 +228,19 @@ int main(int argc,char** argv) {
             acceptor.async_accept([&](Error error,tcp::socket socket) {
                 if(!acceptor.is_open())return;
                 if(!error) {
-                    auto key=admission_key(socket.remote_endpoint().address());
-                    auto found=limits.perIp.find(key);
-                    if(limits.total<128 && (found==limits.perIp.end() || found->second<16)) {
-                        ++limits.total;++limits.perIp[key];
-                        auto session=std::make_shared<Connection>(std::move(socket),tls,limits,key);
-                        sessions.erase(std::remove_if(sessions.begin(),sessions.end(),[](const auto& w){return w.expired();}),sessions.end());
-                        sessions.push_back(session);session->run();
+                    auto endpoint=socket.remote_endpoint(error);
+                    if(error){accept();return;}
+                    try {
+                        auto ip=core::ip_bucket_from_text(endpoint.address().to_string(),128);
+                        auto key=core::ip_bucket_from_text(ip);
+                        auto found=limits.perIp.find(key);
+                        if(!key.empty() && limits.total<128 && ((limits.trustProxy && core::is_loopback(ip)) || found==limits.perIp.end() || found->second<16)) {
+                            auto session=std::make_shared<Connection>(std::move(socket),tls,limits,ip,endpoint.port());
+                            sessions.erase(std::remove_if(sessions.begin(),sessions.end(),[](const auto& w){return w.expired();}),sessions.end());
+                            sessions.push_back(session);session->run();
+                        }
+                    } catch(const std::exception& e) {
+                        std::cerr<<"[wss] connection setup failed: "<<e.what()<<"\n";
                     }
                 }
                 accept();

@@ -33,7 +33,7 @@
       ],
       "reference": {
         "path": "src/sim_game.cpp",
-        "symbol": "LockBlock",
+        "symbol": "void SimGame::LockBlock()",
         "invariant": "규칙에서 발생 결과를 기록하고 재생은 바깥에서 수행한다.",
         "mayDiffer": "현재 엔진은 여러 bool 플래그를, 기준 코드는 틱별 결과 값을 사용한다."
       }

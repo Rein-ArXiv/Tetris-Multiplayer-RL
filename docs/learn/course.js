@@ -87,7 +87,7 @@ const questionNode = (q) => {
     const number = Number(lesson.id.split('-')[1]);
     const article = el('article'); article.id = lesson.id; article.dataset.view = ''; article.hidden = true;
     const header = el('header');
-    header.append(el('p', `LESSON ${String(number).padStart(2, '0')} · ${lesson.version}`, 'eyebrow'), el('h1', lesson.title), el('p', lesson.objective, 'lead'));
+    header.append(el('p', `LESSON ${String(number).padStart(2, '0')} · ${lesson.shortTitle || lesson.title}`, 'eyebrow'), el('h1', lesson.title), el('p', lesson.objective, 'lead'));
     article.append(header);
     const jumps = el('nav', undefined, 'jump-links'); jumps.setAttribute('aria-label', '이 차시 안에서 이동');
     jumps.append(link('짧은 복습', `${lesson.id}--solutions`), link('학습 목표', `${lesson.id}--goal`));
@@ -224,10 +224,10 @@ const questionNode = (q) => {
       const item = el('li');
       const button = el('button', row.title, 'text-button'); button.type = 'button'; button.dataset.doc = `part${part}`;
       if (row.title !== '표제와 도입') button.dataset.docTitle = row.title;
-      item.append(button, document.createTextNode(` — ${{unassigned:'본문 대조 기록 없음',partial:'본문 대조 일부 완료',covered:'절 전체 대응 확인','needs-review':'원문 변경·대응 재확인 필요'}[row.state] || row.state}`));
+      item.append(button, document.createTextNode(` — ${{unassigned:'참고 자료',partial:'관련 차시 보기',covered:'차시에서 다룬 내용','needs-review':'원문 업데이트'}[row.state] || row.state}`));
       for (const lesson of row.lessons) if (available.has(lesson)) item.append(document.createTextNode(' · '), link(`${lesson.split('-')[1]}차시로 이동`, lesson));
       if (row.routingState === 'draft') {
-        item.append(el('p', `제목 기반 집필 후보: ${row.candidateUnits.map(id => `${Number(id.split('-')[1])}차시`).join(', ')} · 본문 대조 전`, 'reference'));
+        item.append(el('p', `관련 주제의 차시 ${row.candidateUnits.map(id => `${Number(id.split('-')[1])}차시`).join(', ')}`, 'reference'));
       }
       list.append(item);
     }

@@ -69,6 +69,6 @@ private:
     AudioHandle sndClear   = 0;
     AudioHandle sndDrop    = 0;
     AudioHandle sndGarbage = 0;
-    bool audioInitCalled = false;
+    bool audioAcquired = false;
     bool musicUser = false;
 };

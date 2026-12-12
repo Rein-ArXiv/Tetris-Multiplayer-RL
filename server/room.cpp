@@ -14,6 +14,8 @@
 #include <utility>
 #include <vector>
 
+#include "room_guess_budget.h"
+
 namespace relay {
 
 namespace {
@@ -149,6 +151,7 @@ void RoomRegistry::handleJoin(const std::string& code, net::TcpSocket sock, uint
                               std::vector<uint8_t> streamPrefix) {
     if (stopping.load()) { net::tcp_close(sock); return; }
     try {
+        const auto ip = net::tcp_peer_admission_key(sock, 64);
         bool entered = false;
         uint64_t roomInfoVersion = 0;
         {
@@ -163,8 +166,15 @@ void RoomRegistry::handleJoin(const std::string& code, net::TcpSocket sock, uint
                 net::tcp_close(sock);
                 return;
             }
+            const auto now = RoomGuessBudget::Clock::now();
+            if (!RoomGuessBudget::allowed(ip, now)) {
+                lk.unlock();
+                net::tcp_close(sock);
+                return;
+            }
             auto it = rooms.find(code);
             if (it == rooms.end()) {
+                RoomGuessBudget::charge(ip, now);
                 lk.unlock();
                 sendRoomInfo_(sock, code, kStatusNotFound, 0);
                 net::tcp_close(sock);
@@ -276,6 +286,8 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
     // 초기값으로 사용 — ROOM_CREATE/JOIN 직후 같은 recv 에 실려온 READY/CHAT
     // 등이 유실되지 않는다.
     std::vector<uint8_t> stream = std::move(streamPrefix);
+    std::vector<uint8_t> residual;
+    bool localReady = false;
     stream.reserve(256);
     bool leaveRequested   = false;
     bool peerStartedMatch = false;
@@ -325,6 +337,8 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
                         break; // Common cleanup releases the room slot and socket.
                     }
                     const bool ready = f.payload[0] == 1;
+                    localReady = ready;
+                    if (!ready) residual.clear();
                     net::TcpSocket fwd{};
                     bool hasFwd = false;
                     {
@@ -367,9 +381,16 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
                         auto out = net::build_frame(net::MsgType::CHAT, f.payload);
                         sendRoomFrame_(code, fwd, out);
                     }
+                } else if (localReady) {
+                    // parse_frames keeps the partial tail in stream.
+                    auto bytes = net::build_frame(f.type, f.payload);
+                    if (residual.size() + bytes.size() > 64 * 1024) {
+                        leaveRequested = true;
+                        break;
+                    }
+                    residual.insert(residual.end(), bytes.begin(), bytes.end());
                 }
                 if (leaveRequested) break;
-                // 다른 타입(HELLO 등)은 이 단계에서는 무시
             }
         }
 
@@ -384,6 +405,10 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
             auto& r = it->second;
             bothPresentNow = r.hostPresent && r.guestPresent;
 
+            if (r.matchStarted || (bothPresentNow && r.hostReady && r.guestReady)) {
+                residual.insert(residual.end(), stream.begin(), stream.end());
+                (isHost ? r.hostStreamResidual : r.guestStreamResidual) = std::move(residual);
+            }
             if (r.matchStarted) {
                 // 상대가 starter 로 선점함 — 내 read 루프를 내려놓고 exit 플래그 세팅
                 peerStartedMatch = true;
@@ -444,6 +469,8 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
                 return;
             }
 
+            m.a.streamBuf = std::move(r.hostStreamResidual);
+            m.b.streamBuf = std::move(r.guestStreamResidual);
             m.a.sock      = r.hostSock;
             m.a.conn_id   = r.hostConn;
             m.a.player_id = r.hostPlayerId;

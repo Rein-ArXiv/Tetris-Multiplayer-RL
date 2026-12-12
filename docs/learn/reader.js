@@ -30,7 +30,7 @@
   const coursePlan = window.LEARNING_LESSONS?.coursePlan;
   if (coursePlan) {
     const plan = document.createElement('section');
-    const title = document.createElement('h2'); title.textContent = '강의 구성';
+    const title = document.createElement('h2'); title.textContent = '세부 강의 편성안';
     const intro = document.createElement('p'); intro.textContent = '프로그램을 만들어 가는 순서와 개념의 의존 관계에 따라 구성했습니다. 단원을 펼쳐 구현 주제를 살펴보고, 제목을 선택해 강의로 이동하세요.';
     plan.append(title, intro);
     for (const module of coursePlan.modules) {
@@ -139,7 +139,8 @@
     codeText = source.text;
     document.getElementById('reader-copy').disabled = false;
     const rows = codeText.split('\n');
-    const index = needle ? rows.findIndex(line => line.includes(needle)) : -1;
+    const identifier = /^[A-Za-z_]\w*$/.test(needle) ? new RegExp('\\b' + needle + '\\b') : null;
+    const index = needle ? rows.findIndex(line => identifier ? identifier.test(line) : line.includes(needle)) : -1;
     const lines = document.createElement('pre'); lines.className = 'source-lines';
     rows.forEach((text, position) => {
       const row = document.createElement('span'); row.className = 'source-line'; row.id = `source-line-${position + 1}`;

@@ -127,7 +127,7 @@ class RankedGame {
 
     void observe(int side, net::MsgType type, const uint8_t *data, size_t size,
                  Clock::time_point now = Clock::now()) {
-        if (!valid_)
+        if (finished_ || !valid_)
             return;
         if (side != 1 && side != 2) {
             valid_ = false;
@@ -198,7 +198,7 @@ class RankedGame {
         }
     }
     void invalidate() {
-        valid_ = false;
+        if (!finished_) valid_ = false;
     }
     VerifiedResult result() const {
         VerifiedResult out;

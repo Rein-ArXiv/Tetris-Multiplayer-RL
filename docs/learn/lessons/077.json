@@ -94,7 +94,7 @@
       ],
       "reference": {
         "path": "audio/sdl_audio.cpp",
-        "symbol": "s_mu",
+        "symbol": "std::mutex    s_mu;",
         "invariant": "콜백의 읽기와 공유 저장소 변경을 동기화한다.",
         "mayDiffer": "현재 엔진은 별도 mutex를 사용한다. 학습 Player는 SDL 장치 잠금을 사용한다."
       }
@@ -173,7 +173,7 @@
       "body": "Voice::render는 출력 바이트를 0으로 채우고 필요한 PCM을 한 번 복사합니다. 작업량은 요청 크기에 비례합니다. 파일 끝까지 임의로 읽거나 끝날 때까지 디코딩하는 반복문은 들어 있지 않습니다.\n\n현재 엔진의 믹서는 요청 프레임 수와 활성 보이스 수에 따라 일을 합니다. 보이스 수를 제한하면 입력 규모의 한 축은 제한할 수 있습니다. 그래도 호출 시작 지연·잠금 경합·메모리 접근 지연이 남으므로 알고리즘의 반복 횟수 제한과 실행 시간 상한을 구별합니다.\n\n특히 현재 root의 audio_load_sound는 핸들 저장소 push_back을 잠금 안에서 수행합니다. 이번 언로드 개선이 그 재할당까지 없애지는 않습니다. reserve도 충분한 용량을 준비했을 때만 일부 재할당을 줄이며, 재생 중 공유 vector의 reserve 자체에는 동기화가 필요합니다. 강한 지연 요구가 생기면 저장소 용량과 제어·회수 방식까지 함께 바꿔야 합니다.",
       "reference": {
         "path": "audio/sdl_audio.cpp",
-        "symbol": "s_sounds.push_back",
+        "symbol": "s_sounds.push_back(std::move",
         "invariant": "공유 저장소 변경과 콜백 읽기의 수명을 보존한다.",
         "mayDiffer": "현재 핸들 등록에는 잠금 안의 vector 증가가 남는다. 이번 수정은 PCM 해제의 임계 구역을 줄이는 범위다."
       }

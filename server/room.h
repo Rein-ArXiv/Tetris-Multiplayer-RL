@@ -74,6 +74,7 @@ private:
         uint32_t       guestConn = 0;
         bool           hostPresent  = false;
         bool           guestPresent = false;
+        std::vector<uint8_t> hostStreamResidual, guestStreamResidual;
         bool           hostReady    = false;
         bool           guestReady   = false;
         bool           matchStarted = false;  // 한쪽이 starter 로 선점

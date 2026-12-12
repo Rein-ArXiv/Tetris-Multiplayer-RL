@@ -18,7 +18,7 @@ inline void exchange_garbage(SimGame& human, SimGame& enemy, int& humanAttack, i
     humanAttack=a; enemyAttack=b;
 }
 
-enum class Verification { victory, not_victory, policy_unavailable };
+enum class Verification { victory, not_victory, busy, policy_unavailable };
 
 template<class Picker>
 Verification verify_result(uint64_t seed, const Opponent& opponent,
@@ -37,7 +37,7 @@ Verification verify_result(uint64_t seed, const Opponent& opponent,
     const auto start=std::chrono::steady_clock::now();
     for(size_t i=0;i<inputs.size();++i) {
         if(!isValidInputMask(inputs[i]))return Verification::not_victory;
-        if(i%120==0 && std::chrono::steady_clock::now()-start>std::chrono::seconds(5))return Verification::not_victory;
+        if(i%120==0 && std::chrono::steady_clock::now()-start>std::chrono::seconds(5))return Verification::busy;
         const auto botInput=controller.next(enemy,strictPicker);
         if(!status.reward_eligible())return Verification::policy_unavailable;
         // blocked/target_lost are reproducible route outcomes; replanning is normal.

@@ -46,6 +46,15 @@
       }
     },
     {
+      "name": "servers-production",
+      "displayName": "Production servers",
+      "inherits": "servers",
+      "cacheVariables": {
+        "TETRIS_BUILD_REACTOR": "ON",
+        "TETRIS_BUILD_WSS": "ON"
+      }
+    },
+    {
       "name": "training",
       "displayName": "Training",
       "description": "Configures the training build with the Python component enabled.",
@@ -84,6 +93,17 @@
       "configuration": "Release",
       "targets": [
         "tetris_relay",
+        "tetris_meta"
+      ]
+    },
+    {
+      "name": "servers-production",
+      "displayName": "Production servers",
+      "inherits": "servers",
+      "configurePreset": "servers-production",
+      "targets": [
+        "tetris_relay_reactor",
+        "tetris_wss_gateway",
         "tetris_meta"
       ]
     },

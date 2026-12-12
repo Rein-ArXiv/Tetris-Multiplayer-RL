@@ -533,7 +533,7 @@ static bool parse_port(const std::string& s, uint16_t& port_out)
 }
 
 enum class AppMode {
-    Menu, ConnectInput, Single, BotSingle, BotSelect, Net, Settings, Customize, Account,
+    Menu, Single, BotSingle, BotSelect, Net, Settings, Customize, Account,
     // Section D — 커스텀 룸 경로. 릴레이 주소는 CLI 기본값 사용이라
     // 별도 IP 입력 화면(이전의 MatchmakingAddr / RoomRelay)은 제거됨.
     RoomLobby,    // Create / Join 선택 (+ Join 시 코드 입력)
@@ -604,7 +604,7 @@ int main(int argc, char** argv)
         std::string a = argv[i];
         if (a == "--host") {
             isHost = true; netMode = true;
-            if (i + 1 < argc) {
+            if (i + 1 < argc && std::string(argv[i+1]).rfind("--", 0) != 0) {
                 std::string portStr = argv[++i];
                 if (!parse_port(portStr, hostPort)) {
                     fprintf(stderr, "error: --host expects a port in 1..65535, got '%s'\n", portStr.c_str());
@@ -653,6 +653,9 @@ int main(int argc, char** argv)
                 fprintf(stderr, "error: --meta requires a URL (http(s)://host[:port])\n");
                 return 2;
             }
+        } else {
+            fprintf(stderr, "Unknown argument: %s\n", a.c_str());
+            return 2;
         }
     }
 
@@ -834,9 +837,6 @@ int main(int argc, char** argv)
 
     AppMode app = netMode ? AppMode::Net : AppMode::Menu;
     int menuIndex = 0;
-    std::string connectText;
-    std::string connectErrorMsg;
-    bool connectError = false;
     // 메뉴에서 QueueJoin 이 기동 자체를 거부(즉시 false — 이전 세션 스레드가
     // 아직 정리 중인 경우 등)했을 때 켠다. session.hasFailed() 는 세션이 기동한
     // "뒤"의 실패만 알리므로, 이 경우를 그냥 두면 버튼을 눌러도 아무 일도 없는
@@ -909,7 +909,7 @@ int main(int argc, char** argv)
     //   Single/BotSingle: 모달 열리면 시뮬 일시정지 (accumulator 증가 중단).
     //   Net:              모달 열려도 게임은 계속 진행 (lockstep 동기 유지).
     // Yes 선택 시 메인메뉴로, Multi 는 session 을 close 해 상대에게 연결 단절
-    //   로 전달 (= 상대 쪽에서 자동으로 승리 처리).
+    //   로 전달한다. 미완료 경기는 무보상이다.
     bool quitDialogOpen = false;
 
     // ── Section C — Single vs Bot ───────────────────────────────────────────
@@ -1037,7 +1037,7 @@ int main(int argc, char** argv)
 
     static std::string cachedLocalIP;
     static std::string cachedPublicIP;
-    static std::future<std::string> publicIpTask;
+    std::future<std::string> publicIpTask;
     static bool localIpDone = false;
     static bool publicIpLaunched = false;
 
@@ -1274,23 +1274,13 @@ int main(int argc, char** argv)
                     gameOverState == GameOverState::None &&
                     !gameLocal->gameOver && !gameRemote->gameOver)
                 {
-                    // 창 드래그 등으로 메인 스레드가 멈춘 동안 ioThread 가 자동으로
-                    // INPUT(t,0) 을 상대에게 흘려 lockstep 을 계속 돌렸다면, 우리도
-                    // 그 구간을 0 으로 채워 localInputs 와 peer 관측치가 일치하도록
-                    // 맞춘다. 그렇지 않으면 같은 tick 에 우리 sim 은 inputMask 를 쓰고
-                    // peer 는 0 을 써 DESYNC.
-                    //   hbEnd==0 은 "heartbeat 한 번도 안 터짐" 을 의미 — 게임 시작
-                    //   tick 0 과 구별하기 위해 반드시 hbEnd>0 조건으로 가드한다.
-                    uint32_t hbEnd = session.heartbeatTickEnd();
-                    if (hbEnd > 0 && hbEnd >= localTickNext) {
-                        for (uint32_t t = localTickNext; t <= hbEnd; ++t) {
-                            localInputs[t] = 0;
-                        }
-                        localTickNext = hbEnd + 1;
+                    // Fill ticks already sent by the stall heartbeat with zero.
+                    auto tick = localTickNext;
+                    if (session.SendNextInput(tick, inputMask)) {
+                        while (localTickNext < tick) localInputs[localTickNext++] = 0;
+                        localInputs[tick] = inputMask;
+                        ++localTickNext;
                     }
-                    localInputs[localTickNext] = inputMask;
-                    session.SendInput(localTickNext, inputMask);
-                    localTickNext++;
                 }
 
                 if (session.isReady() && (!gameLocal || !gameRemote))
@@ -1353,6 +1343,7 @@ int main(int argc, char** argv)
                                     [&](uint32_t tick, uint8_t& mask) {
                                         return session.GetRemoteInput(tick, mask);
                                     }, li, ri)) break;
+                            if (simTick >= 256) localInputs.erase(simTick - 256);
                             gameLocal->SubmitInput(li);
                             gameRemote->SubmitInput(ri);
                             gameLocal->Tick();
@@ -2306,57 +2297,6 @@ int main(int argc, char** argv)
                 app = AppMode::Menu;
         }
 
-        // ── IP 입력 화면 ─────────────────────────────────────────────────────
-        if (app == AppMode::ConnectInput)
-        {
-            draw_text("Enter IP:port", 180, 200, 40, WHITE);
-            draw_rect(180, 250, 360, 44, lightBlue);
-            draw_text(connectText.c_str(), 190, 256, 32, WHITE);
-            if (connectError)
-                draw_text(connectErrorMsg.c_str(), 180, 310, 22, RED);
-            draw_text("[Q] Back to Menu", 220, 420, 20, GRAY);
-
-            char ch = platform_get_char_pressed();
-            while (ch)
-            {
-                if ((ch >= '0' && ch <= '9') || ch == '.' || ch == ':')
-                    connectText.push_back(ch);
-                ch = platform_get_char_pressed();
-            }
-            if (platform_key_pressed(PKEY_BACK) && !connectText.empty())
-                connectText.pop_back();
-            if (platform_key_pressed(PKEY_ENTER) || platform_key_pressed(PKEY_SPACE))
-            {
-                std::string parsedHost;
-                uint16_t parsedPort = 7777;
-                connectError = false;
-                if (!parse_endpoint(connectText, parsedHost, parsedPort, 7777) ||
-                    parsedHost.find_first_not_of("0123456789.") != std::string::npos)
-                {
-                    connectError = true;
-                    connectErrorMsg = "Format: IP:PORT (e.g. 192.168.1.100:7777)";
-                }
-                if (!connectError)
-                {
-                    hostIp = parsedHost;
-                    hostPort = parsedPort;
-                    netMode = true; isHost = false; app = AppMode::Net;
-                    std::cout << "[NET] Connecting to " << hostIp << ":" << hostPort << "\n";
-                    if (!session.Connect(hostIp, hostPort)) {
-                        connectError = true;
-                        connectErrorMsg = "Connection failed! Check IP/port/firewall";
-                        app = AppMode::ConnectInput;
-                    }
-                }
-            }
-            if (platform_key_pressed(PKEY_Q)) app = AppMode::Menu;
-        }
-
-        // (이전에 있던 "Matchmaking Relay IP 입력" / "Custom Room Relay IP 입력"
-        //  화면은 제거되었다. 릴레이 주소는 CLI 플래그 `--relay host[:port]` 로
-        //  지정하거나 기본값 127.0.0.1:7777 을 사용. 메뉴에서 Matchmaking Multi /
-        //  Custom Room Multi 를 고르면 즉시 QueueJoin 또는 RoomLobby 로 진입.)
-
         // ── [Custom Room] 로비 — Create or Join ──────────────────────────────
         if (app == AppMode::RoomLobby)
         {
@@ -3206,8 +3146,8 @@ int main(int argc, char** argv)
             const char* line1 = nullptr;
             const char* line2 = nullptr;
             if (app == AppMode::Net) {
-                line1 = "나가면 패배로 기록됩니다.";
-                line2 = "게임은 상대방이 계속 진행합니다.";
+                line1 = "상대방과의 연결이 종료됩니다.";
+                line2 = "미완료 경기는 보상이 없습니다.";
             } else {
                 line1 = "현재 게임이 중지됩니다.";
                 line2 = "";
@@ -3245,6 +3185,9 @@ int main(int argc, char** argv)
                 // Net: 세션 종료 → 상대에게 단절 전달 → 메뉴로. 단절만으로 패배를 기록하지 않는다.
                 if (app == AppMode::Net) {
                     session.Close();
+                    gameOverState = GameOverState::None;
+                    gameOverTimer = 0;
+                    localInputs.clear(); localTickNext = 0; simTick = 0;
                     netMode = false; isHost = false; queueMode = false;
                     gameLocal.reset();
                     gameRemote.reset();
@@ -3287,6 +3230,7 @@ int main(int argc, char** argv)
     image_unload(iconBot);
     renderer_shutdown();
     platform_shutdown();
+    if (publicIpTask.valid()) publicIpTask.wait();
     net::net_shutdown();
     return 0;
 }

@@ -76,10 +76,14 @@ TETRIS_RELAY_SECRET=<openssl rand -hex 32로 만든 값>
 이 문서는 게임 외부 8443, API 외부 443을 기준으로 한다.
 
 meta의 `--trust-loopback-proxy`는 기본 OFF다. 프록시가 실제 클라이언트 주소를
-검증해 XFF의 마지막 주소로 전달하는 배치에서만 명시적으로 켠다. 클라이언트가 넣은
+검증해 단일 XFF 헤더의 마지막 주소로 전달하는 배치에서만 명시적으로 켠다. 클라이언트가 넣은
 헤더를 그대로 신뢰하면 요청 제한을 우회할 수 있다. 여러 프록시/Tunnel을 연결했을 때는
-마지막 값이 실제 누구의 주소인지 먼저 확인한다. 이 옵션을 끄면 프록시 뒤 사용자가
+마지막 값이 실제 누구의 주소인지 먼저 확인한다. XFF 헤더가 여러 개면 직접 연결한 주소의 예산을 쓴다. 이 옵션을 끄면 프록시 뒤 사용자가
 하나의 요청 예산을 공유하는 것은 의도된 보수적 기본값이다.
+
+예제 서비스는 이 옵션을 켠다. Caddy 예제의 loopback 포트에는 cloudflared만 접근하게 한다.
+Caddy가 터널의 `CF-Connecting-IP`로 XFF를 덮어쓴다. 터널 없이 배포한다면
+이 헤더 설정을 제거하고 직접 연결한 클라이언트 주소를 전달하도록 구성한다.
 
 meta 자체의 현재 제한은 공개 요청 60회/초/IP, 게스트·게임 입장권 발급 각각
 10회/60초/IP, HTTP 작업자 8개·대기열 128개다. 같은 NAT 사용자는 제한을 공유한다.
@@ -92,18 +96,20 @@ meta 자체의 현재 제한은 공개 요청 60회/초/IP, 게스트·게임 �
 
 ```bash
 /opt/tetris/tetris_relay_reactor --port 7777 --loopback-only \
-  --max-sessions-per-ip 128 --meta http://127.0.0.1:8080 --log-level info
+  --trust-loopback-proxy --meta http://127.0.0.1:8080 --log-level info
 ```
 
-relay가 보는 peer는 모두 gateway의 loopback이다. 실제 인터넷 주소별 동시 제한은
-게이트웨이가 맡는다(전체 128, IP당 16; IPv6는 /64 단위). 기존 relay의 handshake
-슬롯·인증 대기열·프레임 예산도 유지한다. 이 숫자는 운영 동접 보장이 아니라 자원 상한이다.
+두 옵션은 함께 켠다. 게이트웨이가 TLS 연결에서 확인한 주소를 첫 게임 프레임 앞에
+`PROXY TCP4 …\r\n 또는 PROXY TCP6 …\r\n`으로 한 번 보낸다. IPv4는 주소별, IPv6는 /64별로 묶는다.
+게이트웨이는 전체 128개, 주소별 16개까지 허용하며 릴레이는 같은 주소로 세션과
+핸드셰이크, 인증 대기, 방 코드 조회 예산을 적용한다. 로컬 프로세스만 신뢰할 수 있는
+호스트에 배포한다. 직접 TCP 접속과 기존 스레드 릴레이에서는 두 옵션을 모두 뺀다.
 
 `deploy/systemd/tetris-wss.service`의 인증서 경로·Origin을 실제 값으로 수정한다.
 명령은 다음 모양이다.
 
 ```bash
-/opt/tetris/tetris_wss_gateway --port 8443 --backend-port 7777 \
+/opt/tetris/tetris_wss_gateway --port 8443 --forward-client-ip --backend-port 7777 \
   --cert /etc/tetris/tls/fullchain.pem --key /etc/tetris/tls/privkey.pem \
   --origin https://game.example.com
 ```

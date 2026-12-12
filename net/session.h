@@ -140,7 +140,7 @@ public:
     }
 
     // 게임 데이터 송신
-    void SendInput(uint32_t tick, uint8_t mask);
+    bool SendNextInput(uint32_t& next, uint8_t mask);
     void SendHash(uint32_t tick, uint64_t hash);
     void SendGameOverChoice(GameOverChoice choice);
     void SendNewSeed(uint64_t newSeed);
@@ -263,6 +263,10 @@ private:
     void pushSend(std::vector<uint8_t>&& fr);
 
     std::mutex inMu;
+    void SendInput(uint32_t tick, uint8_t mask); // outTickMu_ held
+    std::mutex outTickMu_;
+    bool isPeerClient_ = false;
+    uint32_t consumedTick_ = 0; // next expected input, protected by inMu
     std::unordered_map<uint32_t, uint8_t> remoteInputs;
     std::atomic<uint32_t> lastRemoteTick{0};
     std::atomic<uint32_t> lastLocalTick{0};

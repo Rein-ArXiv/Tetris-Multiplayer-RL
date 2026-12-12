@@ -124,11 +124,15 @@
       return row.username || `Guest ${row.player_id}`;
     }
 
+    let latestRequestSeq = 0;
     async function loadLeaderboard() {
+      const seq = ++latestRequestSeq;
       try {
         const response = await fetch('/v1/leaderboard?limit=50', { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
+        if (seq !== latestRequestSeq) return;
+        if (!Array.isArray(data)) throw new Error("Invalid leaderboard");
         rows.replaceChildren();
         for (const row of data) {
           const tr = document.createElement('tr');
@@ -145,6 +149,7 @@
         status.className = 'status';
         status.textContent = `Updated ${new Date().toLocaleTimeString()}`;
       } catch (err) {
+        if (seq !== latestRequestSeq) return;
         status.className = 'status error';
         status.textContent = 'Ranking unavailable';
       }

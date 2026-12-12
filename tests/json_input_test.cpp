@@ -14,6 +14,9 @@ int main() {
     require(!proto::find_int("{\"n\":9223372036854775808}", "n"));
     require(proto::find_int("{\"n\":-9223372036854775808}", "n") == INT64_MIN);
     require(!proto::find_int("{\"n\":1.5}", "n"));
+    require(json_input::unsigned_integer("{\"n\":18446744073709551615}", "n") == UINT64_MAX);
+    require(!json_input::unsigned_integer("{\"n\":18446744073709551616}", "n"));
+    require(!json_input::unsigned_integer("{\"n\":-1}", "n"));
     std::string nested = "{}";
     for (int i = 0; i < 20; ++i)
         nested = "{\"a\":" + nested + "}";

@@ -599,7 +599,9 @@ void startForwardingWithPrefix(Match match, meta::client::MetaClient* meta,
 }
 
 void startForwarding(Match match, meta::client::MetaClient* meta) {
-    startForwardingWithPrefix(std::move(match), meta, {}, {});
+    auto a = std::move(match.a.streamBuf);
+    auto b = std::move(match.b.streamBuf);
+    startForwardingWithPrefix(std::move(match), meta, std::move(a), std::move(b));
 }
 
 // Queue lobby forwards READY state and preserves early game frames.

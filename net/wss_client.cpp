@@ -78,6 +78,8 @@ class WssClient final : public StreamTransport {
     std::promise<bool> connected_;
     bool reported_=false; // io_ thread only
     std::atomic<bool> live_{false};
+    std::mutex submitMutex_;
+    bool draining_=false; // io_ thread only
     std::atomic<size_t> queued_{0};
     std::deque<std::vector<uint8_t>> outgoing_; // io_ thread only
     std::mutex receiveMutex_;
@@ -111,11 +113,15 @@ class WssClient final : public StreamTransport {
             read();
         });
     }
+    void finish_close() {
+        ws_.async_close(websocket::close_code::normal,[this](Error){stop();});
+    }
     void write() {
         ws_.async_write(asio::buffer(outgoing_.front()),[this](Error error,size_t) {
             if(failed(error))return;
             queued_.fetch_sub(outgoing_.front().size());outgoing_.pop_front();
             if(!outgoing_.empty())write();
+            else if(draining_)finish_close();
         });
     }
 public:
@@ -170,13 +176,13 @@ public:
     ~WssClient() override {close();if(worker_.joinable())worker_.join();}
     bool alive() const override {return live_.load();}
     bool send(const void* data,size_t size) override {
+        std::unique_lock<std::mutex> lock(submitMutex_);
         if(!alive() || size>16*1024)return false;
         auto before=queued_.fetch_add(size);
-        if(before+size>kQueueLimit){queued_.fetch_sub(size);close();return false;}
+        if(before+size>kQueueLimit){queued_.fetch_sub(size);lock.unlock();close();return false;}
         const auto* p=static_cast<const uint8_t*>(data);
         std::vector<uint8_t> bytes(p,p+size);
         asio::post(io_,[this,bytes=std::move(bytes)]() mutable {
-            if(!live_)return;
             bool idle=outgoing_.empty();outgoing_.push_back(std::move(bytes));
             if(idle)write();
         });
@@ -188,8 +194,14 @@ public:
         out.insert(out.end(),received_.begin(),received_.end());received_.clear();return true;
     }
     void close() override {
-        live_=false;
-        asio::post(io_,[this]{stop();});
+        std::lock_guard<std::mutex> lock(submitMutex_);
+        if(!live_.exchange(false))return;
+        asio::post(io_,[this]{
+            draining_=true;
+            deadline_.expires_after(std::chrono::milliseconds(750));
+            deadline_.async_wait([this](Error error){if(!error)stop();});
+            if(outgoing_.empty())finish_close();
+        });
     }
 };
 }

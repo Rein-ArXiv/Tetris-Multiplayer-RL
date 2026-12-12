@@ -135,7 +135,6 @@ static void SDLCALL audio_callback(void* /*ud*/, Uint8* stream, int len)
 bool audio_init()
 {
     if (s_refCount > 0) { ++s_refCount; return s_initialized; }
-    ++s_refCount;
 
     // Prepare C++ storage before acquiring OS resources.
     try {
@@ -180,6 +179,7 @@ bool audio_init()
     s_bgm = {};
 
     SDL_PauseAudioDevice(s_dev, 0);
+    ++s_refCount;
     s_initialized = true;
     return true;
 }
@@ -305,12 +305,12 @@ AudioHandle audio_load_sound(const char* filepath)
 void audio_unload_sound(AudioHandle h)
 {
     if (!s_initialized) return;
-    if (h <= 0 || h >= (int)s_sounds.size()) return;
 
     // Disconnect every reader under the lock; release storage after unlocking.
     std::vector<int16_t> retired;
     {
         std::lock_guard<std::mutex> lk(s_mu);
+        if (h <= 0 || h >= (int)s_sounds.size()) return;
         if (s_bgm.handle == h) s_bgm = {};
         if (s_currentMusic == h) s_currentMusic = 0;
         for (auto& v : s_sfx) if (v.handle == h) v = {};
@@ -323,9 +323,8 @@ void audio_play_sound(AudioHandle h)
 {
     if (!s_initialized) return;
     if (!s_sfxEnabled) return;
-    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
-
     std::lock_guard<std::mutex> lk(s_mu);
+    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
     int slot = -1;
     for (int i = 0; i < MAX_SFX_VOICES; ++i) {
         if (!s_sfx[i].active) { slot = i; break; }
@@ -338,9 +337,8 @@ void audio_play_sound(AudioHandle h)
 void audio_play_music(AudioHandle h)
 {
     if (!s_initialized) return;
-    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
-
     std::lock_guard<std::mutex> lk(s_mu);
+    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
     s_currentMusic = h;                       // off→on 복원용으로 항상 기억
     s_bgm = s_musicEnabled ? Voice{ h, 0, true, true } : Voice{};
 }

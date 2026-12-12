@@ -33,7 +33,7 @@ bool tcp_send_some(Socket&s,const void*,size_t n,size_t&out){out=0;if(s.mode<0)r
 bool tcp_recv_some(Socket&s,std::vector<uint8_t>&rx){++s.reads;rx.push_back(7);return true;}
 }
 enum class Stage{FirstFrame,Auth,Queued,Room,Lobby,Forward,Dead};
-struct Conn{int fd=1;net::Socket sock;Stage stage=Stage::Forward;std::vector<uint8_t>tx,rx;bool read_paused=false,want_write=false;size_t rate_tokens=100,pause_credit=0;TimePoint last_activity{},paused_since{},tx_drained_at{},rate_refilled_at{};int rate_carry=0;Conn*peer=nullptr;};
+struct Conn{int fd=1;net::Socket sock;Stage stage=Stage::Forward;std::vector<uint8_t>tx,rx;bool drain_then_close=false,read_paused=false,want_write=false;size_t rate_tokens=100,pause_credit=0;TimePoint last_activity{},paused_since{},tx_drained_at{},rate_refilled_at{};int rate_carry=0;Conn*peer=nullptr;};
 struct Timers{int arms=0;TimePoint due{};void arm(Conn*,TimePoint when){++arms;due=when;}};
 struct Reactor{bool fail=false;unsigned interest=0;bool modify(int,unsigned i,void*){interest=i;return !fail;}};
 struct Fixture{

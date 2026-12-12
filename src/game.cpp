@@ -28,8 +28,8 @@ Game::Game(uint64_t seed)
     cellColors = presentation_palette(GetCellColors());
 
     // 오디오 초기화 (참조 카운팅 -- 멀티플레이에서 두 번 호출해도 안전)
-    audioInitCalled = true;
-    if (audio_init())
+    audioAcquired = audio_init();
+    if (audioAcquired)
     {
         sndRotate  = audio_load_sound("Sounds/rotate.mp3");
         sndClear   = audio_load_sound("Sounds/clear.mp3");
@@ -41,7 +41,7 @@ Game::Game(uint64_t seed)
         if (sharedMusic != 0) {
             ++sharedMusicUsers;
             musicUser = true;
-            audio_play_music(sharedMusic);
+            if (sharedMusicUsers == 1) audio_play_music(sharedMusic);
         }
     }
 }
@@ -61,9 +61,9 @@ Game::~Game()
     audio_unload_sound(sndClear);
     audio_unload_sound(sndDrop);
     audio_unload_sound(sndGarbage);
-    if (audioInitCalled) {
+    if (audioAcquired) {
         audio_shutdown();  // 참조 카운팅: 마지막 Game 소멸 시만 실제 해제
-        audioInitCalled = false;
+        audioAcquired = false;
     }
 }
 

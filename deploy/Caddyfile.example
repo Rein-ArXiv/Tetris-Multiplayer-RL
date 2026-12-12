@@ -2,17 +2,29 @@
 #
 # /srv/tetris/www 에 web/ranking/index.html 을 배치한다. public TLS 는 tunnel 이
 # 담당하므로 Caddy 는 loopback HTTP 만 듣는다.
-127.0.0.1:8088 {
+{
+    servers {
+        trusted_proxies static 127.0.0.1/32 ::1/128
+        client_ip_headers CF-Connecting-IP X-Forwarded-For
+        trusted_proxies_strict
+    }
+}
+http://127.0.0.1:8088 {
+    bind 127.0.0.1
     encode zstd gzip
 
     root * /srv/tetris/www
 
     handle /v1/* {
-        reverse_proxy 127.0.0.1:8080
+        reverse_proxy 127.0.0.1:8080 {
+            header_up X-Forwarded-For {client_ip}
+        }
     }
 
     handle /healthz {
-        reverse_proxy 127.0.0.1:8080
+        reverse_proxy 127.0.0.1:8080 {
+            header_up X-Forwarded-For {client_ip}
+        }
     }
 
     handle {

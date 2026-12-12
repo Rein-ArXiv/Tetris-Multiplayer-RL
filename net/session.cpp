@@ -94,7 +94,7 @@ bool Session::Host(uint16_t port, const SeedParams& sp) {
     ready = false;
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
     }
     lastRemoteTick = 0;
     lastLocalTick = 0;
@@ -120,7 +120,7 @@ bool Session::Connect(const std::string& host, uint16_t port) {
     listening = false;
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
     }
     lastRemoteTick = 0;
     lastLocalTick = 0;
@@ -128,6 +128,7 @@ bool Session::Connect(const std::string& host, uint16_t port) {
     { std::lock_guard<std::mutex> lk(sendMu); sendQ.clear(); pendingSendBytes = 0; }
     hashMailbox_.clear();
 
+    isPeerClient_ = true;
     TcpSocket connectedSock = tcp_connect(host, port);
     if (!connectedSock.valid()) {
         NET_WARN("[NET] Failed to connect to " << host << ":" << port);
@@ -151,6 +152,16 @@ bool Session::Connect(const std::string& host, uint16_t port) {
         pushSend(std::move(fr));
         NET_TRACE("[NET] Sent HELLO message");
     }
+    return true;
+}
+
+bool Session::SendNextInput(uint32_t& next, uint8_t mask) {
+    std::lock_guard<std::mutex> lock(outTickMu_);
+    if (!connected || !ready || quit) return false;
+    const uint32_t tick = lastMainActivityMs_.load() ? lastLocalTick.load() + 1 : 0;
+    if (tick < next) return false;
+    SendInput(tick, mask);
+    next = tick;
     return true;
 }
 
@@ -255,7 +266,11 @@ bool Session::GetRemoteInput(uint32_t tick, uint8_t& outMask) {
     std::lock_guard<std::mutex> lk(inMu);
     auto it = remoteInputs.find(tick);
     if (it == remoteInputs.end()) return false;
-    outMask = it->second; return true;
+    if (tick != consumedTick_) return false;
+    outMask = it->second;
+    remoteInputs.erase(it);
+    ++consumedTick_;
+    return true;
 }
 
 // A full queue is an admission failure, not proof that the peer disappeared.
@@ -308,6 +323,8 @@ void Session::Close() {
         listenSock = TcpSocket{};
     }
     connected = false; ready = false; listening = false;
+    isPeerClient_ = false;
+    ClearGameOverChoices();
     roomState_.store(RoomState::Idle);
     roomPeerCount_.store(0);
     {
@@ -360,7 +377,7 @@ bool Session::QueueJoin(const std::string& host, uint16_t port,
     listening = false;
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
     }
     lastRemoteTick = 0;
     lastLocalTick = 0;
@@ -431,7 +448,7 @@ bool Session::RoomCreate(const std::string& host, uint16_t port,
     connected = false;
     ready = false;
     listening = false;
-    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); }
+    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); consumedTick_ = 0; }
     lastRemoteTick = 0;
     lastLocalTick = 0;
     recvBuf.clear();
@@ -457,7 +474,7 @@ bool Session::RoomJoin(const std::string& host, uint16_t port,
     connected = false;
     ready = false;
     listening = false;
-    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); }
+    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); consumedTick_ = 0; }
     lastRemoteTick = 0;
     lastLocalTick = 0;
     recvBuf.clear();
@@ -932,6 +949,7 @@ void Session::ioThread() {
             //   · lastMainActivityMs_ == 0  → 첫 입력 전 (게임 시작 전) 이라 건너뜀.
             //   · 스톨 기준: 300ms 이상 SendInput 없음. 일반 60Hz 틱 (=16ms) 에선 트리거 안 됨.
             //   · 전송 간격: 16ms 이상마다 최대 하나. 정확한 60Hz 생성이나 catch-up 보장은 아니다.
+            std::lock_guard<std::mutex> tickLock(outTickMu_);
             int64_t mainAct = lastMainActivityMs_.load();
             if (mainAct > 0 && (now - mainAct) > 300) {
                 int64_t lastHeartbeat = lastHeartbeatMs_.load();
@@ -1106,10 +1124,20 @@ void Session::handleFrame(const Frame& f) {
     } break;
     case MsgType::SEED: {
         NET_TRACE("[NET] Received SEED message");
-        if (f.payload.size() == 8+4+1+1 &&
-            (f.payload[13] == (uint8_t)Role::Host || f.payload[13] == (uint8_t)Role::Peer)) {
+        if (f.payload.size() == 14 && f.payload[13] == (uint8_t)Role::Peer && f.payload[12] <= 30) {
             const uint8_t* p = f.payload.data();
             std::lock_guard<std::mutex> lk(seedMu);
+            if (!ready) {
+                if (!isPeerClient_ || le_read_u32(p+8) > 3600) break;
+                seedParams = SeedParams{};
+            } else {
+                const auto restart = static_cast<uint8_t>(GameOverChoice::Restart);
+                if (seedParams.ranked || seedParams.role != Role::Peer ||
+                    localGameOverChoice != restart || remoteGameOverChoice != restart ||
+                    le_read_u32(p+8) != seedParams.start_tick || p[12] != seedParams.input_delay ||
+                    le_read_u64(p) == seedParams.seed) break;
+                localGameOverChoice.store(0); // One seed per agreed rematch.
+            }
             seedParams.seed = le_read_u64(p);
             seedParams.start_tick = le_read_u32(p+8);
             seedParams.input_delay = p[12];
@@ -1132,22 +1160,19 @@ void Session::handleFrame(const Frame& f) {
             const uint32_t from = batch.first_tick;
             const uint16_t cnt = batch.count;
             const uint8_t* arr = batch.masks;
-            // [보안] 신뢰할 수 없는 피어의 INPUT 처리:
-            //  - remoteInputs 무한 증가로 인한 메모리 고갈을 막기 위해 누적 크기를 제한.
-            //  - tick 래핑/원거리 tick 주입으로 인한 desync 를 막기 위해 현재 수신
-            //    지점(lastRemoteTick) 기준 윈도우를 벗어난 tick 은 폐기.
-            constexpr size_t   kMaxRemoteInputs = 8192;  // 버퍼링 가능한 최대 tick 수
-            constexpr uint32_t kMaxTickWindow   = 4096;  // 현재 지점 대비 허용 거리(과거/미래)
+            // Only simulation progress advances the admission window.
+            constexpr uint32_t kMaxRemoteInputs = 8192;
             {
                 std::lock_guard<std::mutex> lk(inMu);
-                const uint32_t cur = lastRemoteTick.load();
+                const auto eligible = [&](uint32_t tick) {
+                    return tick >= consumedTick_ && tick - consumedTick_ <= kMaxRemoteInputs;
+                };
                 // Check all eligible new keys before applying this batch. Partial
                 // admission could ACK beyond an input we silently dropped.
                 size_t newEntries = 0;
                 for (uint16_t i = 0; i < cnt; ++i) {
                     const uint32_t tick = from + i;
-                    const uint32_t dist = (tick >= cur) ? (tick - cur) : (cur - tick);
-                    if (dist <= kMaxTickWindow && remoteInputs.find(tick) == remoteInputs.end())
+                    if (eligible(tick) && remoteInputs.find(tick) == remoteInputs.end())
                         ++newEntries;
                 }
                 if (newEntries > kMaxRemoteInputs - remoteInputs.size()) {
@@ -1158,8 +1183,7 @@ void Session::handleFrame(const Frame& f) {
                 }
                 for (uint16_t i=0;i<cnt;++i) {
                     const uint32_t tick = from + i;
-                    const uint32_t dist = (tick >= cur) ? (tick - cur) : (cur - tick);
-                    if (dist > kMaxTickWindow) continue;  // 윈도우 밖(가비지/래핑) 폐기
+                    if (!eligible(tick)) continue;  // 윈도우 밖(가비지/래핑) 폐기
                     remoteInputs.emplace(tick, arr[i]);
                     if (tick > lastRemoteTick) lastRemoteTick = tick;
                 }
@@ -1277,9 +1301,10 @@ void Session::ClearGameOverChoices() {
 }
 
 void Session::ClearInputs() {
+    std::lock_guard<std::mutex> tickLock(outTickMu_);
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
         lastRemoteTick.store(0);
         lastLocalTick.store(0);
     }

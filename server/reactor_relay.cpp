@@ -1,5 +1,7 @@
 #include "room_code.h"
 #include "ranked_game.h"
+#include "../core/ip_bucket.h"
+#include <sstream>
 // server/reactor_relay.cpp — 단일 reactor 루프로 도는 릴레이 (실험용 바이너리)
 //
 // 스레드 모델(tetris_relay)과 같은 wire 프로토콜을 구현하되, 연결마다 스레드를 두는
@@ -155,6 +157,7 @@ std::atomic<size_t>   g_tx_total{0};
 // 만들기 때문이다.
 constexpr size_t      kDefaultMaxPendingAuth = 64;
 bool                  g_loopback_only = false;
+bool                  g_gateway_ip = false;
 size_t                g_max_pending_auth     = kDefaultMaxPendingAuth;
 
 // ── 관측 ─────────────────────────────────────────────────────────────────────
@@ -500,6 +503,7 @@ struct Channel {
     std::string match_uuid;
     uint64_t    seed = 0;
     bool        ranked = false;
+    bool        started = false;
     std::unique_ptr<relay::RankedGame> verified;
     net::ResultStatus result_status = net::ResultStatus::Unknown;
 
@@ -517,7 +521,7 @@ struct Channel {
     // 상대가 사라졌는데 결과 저장이 아직 도는 중이라 살아남은 쪽을 못 닫은 상태.
     // 결과 프레임을 보낸 뒤에 닫아야 하므로 continuation 이 이 표시를 보고 마무리한다.
     bool close_survivor_pending = false;
-    int  disconnect_side = 0;  // 1=A, 2=B, 0=미상 — 승패가 아니라 통지 대상 선정용
+    int  disconnect_side = 0;  // 1=A, 2=B, 0=미상
 };
 
 struct Room {
@@ -924,8 +928,8 @@ private:
             // 두 상한을 독립적으로 건다 — 세션 슬롯을 못 얻어도, 핸드셰이크
             // 슬롯을 못 얻어도 거절이다.
             auto session_slot =
-                IpAdmission::acquire(key, IpAdmission::Kind::Session);
-            if (!session_slot) {
+                g_gateway_ip ? nullptr : IpAdmission::acquire(key, IpAdmission::Kind::Session);
+            if (!g_gateway_ip && !session_slot) {
                 g_reject_ip_session.fetch_add(1, std::memory_order_relaxed);
                 RLOG_INFO("[relay] 거절: per-IP session 상한 peer=" << peer
                           << " bucket=" << key);
@@ -934,8 +938,8 @@ private:
                 continue;
             }
             auto handshake_slot =
-                IpAdmission::acquire(key, IpAdmission::Kind::Handshake);
-            if (!handshake_slot) {
+                g_gateway_ip ? nullptr : IpAdmission::acquire(key, IpAdmission::Kind::Handshake);
+            if (!g_gateway_ip && !handshake_slot) {
                 g_reject_ip_handshake.fetch_add(1, std::memory_order_relaxed);
                 RLOG_INFO("[relay] 거절: per-IP handshake 상한 peer=" << peer
                           << " bucket=" << key);
@@ -1249,6 +1253,7 @@ private:
 
     // ── 수신 ─────────────────────────────────────────────────────────────────
     void on_readable(Conn* c, bool transport_error = false) {
+        if (c->drain_then_close) return;
         if (c->stage == Stage::Dead) return;
         // 같은 배치의 앞선 콜백이 Read를 내렸어도 HUP/ERR는 별도로 온다.
         // 중지 중에는 데이터를 소비하지 않되 terminal 이벤트로 스핀하지 않는다.
@@ -1308,6 +1313,42 @@ private:
 
     // 첫 프레임에서 큐/룸 진로를 기록하고 인증을 오프로드한다.
     void on_first_frame(Conn* c) {
+        // Only the dedicated loopback listener accepts a gateway preface.
+        // Global admission and the first-frame timer already cover this read.
+        if (g_gateway_ip && !c->session_slot) {
+            constexpr char prefix[] = "PROXY ";
+            for (size_t i = 0; i < sizeof(prefix)-1 && i < c->rx.size(); ++i) {
+                if (c->rx[i] != prefix[i]) { close_conn(c, "missing gateway header"); return; }
+            }
+            auto end = std::find(c->rx.begin(), c->rx.end(), '\n');
+            if (end - c->rx.begin() >= 107) { close_conn(c, "invalid gateway header"); return; }
+            if (end == c->rx.end()) return;
+            std::istringstream line(std::string(c->rx.begin(), end));
+            std::string proxy, family, source, destination, extra;
+            unsigned srcPort, dstPort;
+            if (end == c->rx.begin() || *(end-1) != '\r' ||
+                !(line >> proxy >> family >> source >> destination >> srcPort >> dstPort) ||
+                line >> extra || !srcPort || srcPort > 65535 || !dstPort || dstPort > 65535 ||
+                family != (source.find(':') == std::string::npos ? "TCP4" : "TCP6") ||
+                core::ip_bucket_from_text(destination, 128).empty() ||
+                (c->ip = core::ip_bucket_from_text(source, g_ipv6_prefix_bits)).empty()) {
+                close_conn(c, "invalid gateway address");
+                return;
+            }
+            c->rx.erase(c->rx.begin(), end + 1);
+            c->session_slot = IpAdmission::acquire(c->ip, IpAdmission::Kind::Session);
+            if (!c->session_slot) {
+                ++g_reject_ip_session;
+                reject_conn(c, net::RejectReason::IpSessionLimit, "too many connections", "IP limit");
+                return;
+            }
+            c->handshake_slot = IpAdmission::acquire(c->ip, IpAdmission::Kind::Handshake);
+            if (!c->handshake_slot) {
+                ++g_reject_ip_handshake;
+                reject_conn(c, net::RejectReason::IpHandshakeLimit, "too many handshakes", "IP limit");
+                return;
+            }
+        }
         std::vector<net::Frame> frames;
         if (!net::parse_frames(c->rx, frames)) {
             // framing.h 의 계약: false 는 "스트림이 어긋났으니 호출자가 닫는다" 다.
@@ -1549,18 +1590,20 @@ private:
         if (!alive(c) || c->stage != Stage::Room) return;
         RLOG_DEBUG("[conn " << c->id << "] ROOM_CREATE " << code
                    << " player_id=" << c->player_id);
-        if (!c->rx.empty()) on_room(c);
+        if (!c->drain_then_close && !c->rx.empty()) on_room(c);
     }
 
     void room_join(Conn* c) {
+        const auto now = Clock::now();
+        if (!RoomGuessBudget::allowed(c->ip, now)) {
+            g_reject_room_guess.fetch_add(1, std::memory_order_relaxed);
+            reject_conn(c, net::RejectReason::RoomGuessLimit,
+                        "too many wrong room codes from your address", "룸 코드 오답 예산 소진");
+            return;
+        }
         auto it = rooms_.find(c->join_code);
         if (it == rooms_.end()) {
-            // 오답에만 값을 매긴다 — 정답으로 들어가는 사람은 이 예산을 모른다.
-            // 코드가 틀리면 어차피 연결이 닫히지만, 그건 속도 제한일 뿐 총량
-            // 제한이 아니다. 붙었다 끊기를 반복하면 추측 횟수는 시간에 비례해
-            // 계속 는다. 방이 살아 있는 동안 한 주소가 던질 수 있는 수를 실제로
-            // 잘라야 코드 공간(32^5)이 방어력이 된다 — room_guess_budget.h 참조.
-            if (!RoomGuessBudget::charge(c->ip, Clock::now())) {
+            if (!RoomGuessBudget::charge(c->ip, now)) {
                 g_reject_room_guess.fetch_add(1, std::memory_order_relaxed);
                 RLOG_INFO("[relay] 거절: 룸 코드 오답 예산 소진 (" << c->ip << ")");
                 reject_conn(c, net::RejectReason::RoomGuessLimit,
@@ -1600,8 +1643,8 @@ private:
         if (!together()) return;
         send_room_info(c, code, kStatusWaiting, 2);
         if (!together()) return;
-        if (!c->rx.empty()) on_room(c);
-        if (alive(host) && host->stage == Stage::Room && !host->rx.empty()) on_room(host);
+        if (!c->drain_then_close && !c->rx.empty()) on_room(c);
+        if (alive(host) && host->stage == Stage::Room && !host->drain_then_close && !host->rx.empty()) on_room(host);
     }
 
     void on_room(Conn* c) {
@@ -1787,8 +1830,8 @@ private:
         timers_.arm(b, deadline);
 
         // 매칭 직전에 이미 도착해 있던 바이트를 로비 규칙으로 처리한다.
-        if (!a->rx.empty()) on_lobby(a);
-        if (alive(b) && !b->rx.empty()) on_lobby(b);
+        if (!a->drain_then_close && !a->rx.empty()) on_lobby(a);
+        if (alive(b) && !b->drain_then_close && !b->rx.empty()) on_lobby(b);
     }
 
     bool send_match_found(Conn* c, uint8_t role, uint64_t seed,
@@ -1882,6 +1925,7 @@ private:
     void begin_forwarding(Channel* ch) {
         Conn* a = ch->a; Conn* b = ch->b;
         if (!a || !b) return;
+        ch->started = true;
 
         if (!shards_.empty()) {
             // 인계 실패를 부분 추출 뒤에 발견하지 않도록 소유 관계부터 확인한다.
@@ -1935,8 +1979,8 @@ private:
         RLOG_INFO("[relay] match=" << ch->match_id << " uuid=" << ch->match_uuid
                   << " forwarding 시작");
         // 로비에서 남은 바이트(READY 이후 도착한 게임 프레임)를 지금 흘려보낸다.
-        if (!a->rx.empty()) on_forward(a);
-        if (alive(b) && !b->rx.empty()) on_forward(b);
+        if (!a->drain_then_close && !a->rx.empty()) on_forward(a);
+        if (alive(b) && !b->drain_then_close && !b->rx.empty()) on_forward(b);
     }
 
     // ── 포워딩 ───────────────────────────────────────────────────────────────
@@ -2174,7 +2218,7 @@ private:
     }
 
     void on_channel_peer_lost(Channel* ch) {
-        if (ch->ranked) finalize_ranked(ch);
+        if (ch->ranked && ch->started) finalize_ranked(ch);
     }
 
     void finalize_ranked(Channel* ch) {
@@ -2422,6 +2466,7 @@ int main(int argc, char** argv) {
             if (!parse_int_arg(next("--loops"), "--loops", 1, 256, n)) return 2;
             loops = n;
         }
+        else if (a == "--trust-loopback-proxy") relay::g_gateway_ip = true;
         else if (a == "--loopback-only") relay::g_loopback_only = true;
         else if (a == "--meta")        meta_url = next("--meta");
         else if (a == "--meta-secret") meta_secret = next("--meta-secret");
@@ -2532,6 +2577,7 @@ int main(int argc, char** argv) {
                 "              끊긴 연결의 인증 작업은 취소되므로 이 수는 아직 살아서\n"
                 "              기다리는 사람만 센다. 넘기면 세우는 대신 사유를 밝히고\n"
                 "              거절한다 — meta 가 느릴수록 낮게 잡아야 줄이 짧아진다.\n"
+                "  --trust-loopback-proxy     Require IP preface from a local WSS gateway.\n"
                 "  --loopback-only  Bind only 127.0.0.1 behind WSS.\n"
                 "  --meta-secret S\n"
                 "              meta 와 공유하는 secret. **인자로 주면 ps 와\n"
@@ -2576,19 +2622,14 @@ int main(int argc, char** argv) {
             return 0;
         }
         else {
-            // 모르는 인자는 조용히 넘기지 않는다. 예전에는 그랬는데, 그 침묵이
-            // 실제로 대가를 치렀다: CI 의 샤딩 스텝이 adversarial 스위트에
-            // --loops 를 넘기고 있다고 믿었지만 환경변수가 비어 있어 아무것도
-            // 전달되지 않았고, 릴레이는 기본 단일 루프로 조용히 떠서 그 스텝이
-            // 단일 루프 스텝과 문자 그대로 같은 실행이 됐다. 오타 하나가 튜닝을
-            // 통째로 무효로 만들면서 로그에는 아무 흔적도 남기지 않는다.
-            //
-            // 그래도 기동을 거부하지는 않는다 — 바로 아래 --loops 2 처리와 같은
-            // 판단이다. 인자 하나 때문에 배포·벤치 스크립트를 통째로 멈추는 것은
-            // 대가가 너무 크다. 대신 반드시 눈에 띄게 남긴다.
-            RLOG_WARN("[relay] 알 수 없는 인자를 무시합니다: " << a
-                      << " (--help 로 목록 확인)");
+            RLOG_ERROR("[relay] unknown or incomplete option: " << a);
+            return 2;
         }
+    }
+
+    if (relay::g_gateway_ip && !relay::g_loopback_only) {
+        RLOG_ERROR("--trust-loopback-proxy requires --loopback-only");
+        return 2;
     }
 
     // --loops 2 는 아무것도 사지 못한다. 포워딩 일꾼 수가 loops-1 이므로

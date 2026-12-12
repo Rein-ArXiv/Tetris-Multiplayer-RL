@@ -975,7 +975,7 @@ bool Session::Host(uint16_t port, const SeedParams& sp) {
     ready = false;
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
     }
     lastRemoteTick = 0;
     lastLocalTick = 0;
@@ -1124,7 +1124,7 @@ bool Session::Connect(const std::string& host, uint16_t port) {
     listening = false;
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
     }
     lastRemoteTick = 0;
     lastLocalTick = 0;
@@ -1132,6 +1132,7 @@ bool Session::Connect(const std::string& host, uint16_t port) {
     { std::lock_guard<std::mutex> lk(sendMu); sendQ.clear(); pendingSendBytes = 0; }
     hashMailbox_.clear();
 
+    isPeerClient_ = true;
     TcpSocket connectedSock = tcp_connect(host, port);
     if (!connectedSock.valid()) {
         NET_WARN("[NET] Failed to connect to " << host << ":" << port);
@@ -1155,6 +1156,16 @@ bool Session::Connect(const std::string& host, uint16_t port) {
         pushSend(std::move(fr));
         NET_TRACE("[NET] Sent HELLO message");
     }
+    return true;
+}
+
+bool Session::SendNextInput(uint32_t& next, uint8_t mask) {
+    std::lock_guard<std::mutex> lock(outTickMu_);
+    if (!connected || !ready || quit) return false;
+    const uint32_t tick = lastMainActivityMs_.load() ? lastLocalTick.load() + 1 : 0;
+    if (tick < next) return false;
+    SendInput(tick, mask);
+    next = tick;
     return true;
 }
 ```
@@ -1316,6 +1327,7 @@ sequenceDiagram
                                     [&](uint32_t tick, uint8_t& mask) {
                                         return session.GetRemoteInput(tick, mask);
                                     }, li, ri)) break;
+                            if (simTick >= 256) localInputs.erase(simTick - 256);
                             gameLocal->SubmitInput(li);
                             gameRemote->SubmitInput(ri);
                             gameLocal->Tick();
@@ -1346,7 +1358,11 @@ bool Session::GetRemoteInput(uint32_t tick, uint8_t& outMask) {
     std::lock_guard<std::mutex> lk(inMu);
     auto it = remoteInputs.find(tick);
     if (it == remoteInputs.end()) return false;
-    outMask = it->second; return true;
+    if (tick != consumedTick_) return false;
+    outMask = it->second;
+    remoteInputs.erase(it);
+    ++consumedTick_;
+    return true;
 }
 ```
 
@@ -1491,6 +1507,7 @@ void Session::ioThread() {
             //   · lastMainActivityMs_ == 0  → 첫 입력 전 (게임 시작 전) 이라 건너뜀.
             //   · 스톨 기준: 300ms 이상 SendInput 없음. 일반 60Hz 틱 (=16ms) 에선 트리거 안 됨.
             //   · 전송 간격: 16ms 이상마다 최대 하나. 정확한 60Hz 생성이나 catch-up 보장은 아니다.
+            std::lock_guard<std::mutex> tickLock(outTickMu_);
             int64_t mainAct = lastMainActivityMs_.load();
             if (mainAct > 0 && (now - mainAct) > 300) {
                 int64_t lastHeartbeat = lastHeartbeatMs_.load();
@@ -1615,6 +1632,8 @@ void Session::Close() {
         listenSock = TcpSocket{};
     }
     connected = false; ready = false; listening = false;
+    isPeerClient_ = false;
+    ClearGameOverChoices();
     roomState_.store(RoomState::Idle);
     roomPeerCount_.store(0);
     {
@@ -2182,30 +2201,20 @@ PING/PONG 은 "상대가 아직 살아있는가" 를 알려주지만, 창 드래
 **현재 소스 발췌 — `src/main.cpp`**
 
 ```cpp
-                    // 창 드래그 등으로 메인 스레드가 멈춘 동안 ioThread 가 자동으로
-                    // INPUT(t,0) 을 상대에게 흘려 lockstep 을 계속 돌렸다면, 우리도
-                    // 그 구간을 0 으로 채워 localInputs 와 peer 관측치가 일치하도록
-                    // 맞춘다. 그렇지 않으면 같은 tick 에 우리 sim 은 inputMask 를 쓰고
-                    // peer 는 0 을 써 DESYNC.
-                    //   hbEnd==0 은 "heartbeat 한 번도 안 터짐" 을 의미 — 게임 시작
-                    //   tick 0 과 구별하기 위해 반드시 hbEnd>0 조건으로 가드한다.
-                    uint32_t hbEnd = session.heartbeatTickEnd();
-                    if (hbEnd > 0 && hbEnd >= localTickNext) {
-                        for (uint32_t t = localTickNext; t <= hbEnd; ++t) {
-                            localInputs[t] = 0;
-                        }
-                        localTickNext = hbEnd + 1;
+                    // Fill ticks already sent by the stall heartbeat with zero.
+                    auto tick = localTickNext;
+                    if (session.SendNextInput(tick, inputMask)) {
+                        while (localTickNext < tick) localInputs[localTickNext++] = 0;
+                        localInputs[tick] = inputMask;
+                        ++localTickNext;
                     }
-                    localInputs[localTickNext] = inputMask;
-                    session.SendInput(localTickNext, inputMask);
-                    localTickNext++;
 ```
 
 상대는 `INPUT(t, 0)` 을 이미 받았으므로 자기 `remoteInputs[t] = 0` 으로 진행했다. 우리 `localInputs[t]` 를 같은 0 으로 채우지 않으면 **같은 tick 에서 우리 sim 은 실제 inputMask 를 쓰고 상대 sim 은 0 을 써 DESYNC** 가 난다. 한 줄의 catch-up 루프로 peer 의 관측치와 일치시킨다.
 
 이 경로는 상대에게 중립 입력을 공급하고, main이 돌아왔을 때 같은 입력을 로컬 기록에 채우도록 설계돼 있다. 드래그한 쪽의 규칙·렌더는 그동안 정지한다. 입력 생성과 복귀 시점의 인계, 틱 순환, catch-up 예산은 별도 경계이며 양쪽의 실시간 진행을 보장하지 않는다.
 
-**`hbEnd == 0` 가드의 왜.** 이 가드를 처음 작성할 땐 `hbEnd >= localTickNext` 한 줄이면 된다고 착각했는데, 게임 시작 직후 `localTickNext = 0, hbEnd = 0` 에서 조건이 `0 >= 0 → true` 로 평가돼 `localInputs[0] = 0` 으로 덮어씌우고 `localTickNext` 가 1 로 점프하는 치명적 버그가 있었다. 결과적으로 `INPUT(0)` 이 전송되지 않아 상대 `remoteInputs[0]` 이 영원히 비어 있고, `safeTick = min(local - inputDelay, remote)` 계산의 상한만으로 해결되지 않고, 틱 0의 입력 조회가 실패해 **양쪽 sim 이 기다리는 상태**. `hbEnd == 0` 을 "heartbeat 미발동" sentinel 로 명확히 구분해야 한다(heartbeat 은 `lastLocalTick + 1` 부터 시작하니 실제 발동 시엔 항상 `hbEnd ≥ 1`).
+메인 루프와 자동 하트비트는 `outTickMu_`를 공유한다. 다음 틱 배정과 송신을 같은 잠금 안에서 처리하므로 두 경로가 같은 틱을 예약할 수 없다.
 
 ### 11.7 TCP keepalive와 PING/PONG은 서로 다른 실패를 본다
 
@@ -2284,10 +2293,20 @@ void Session::handleFrame(const Frame& f) {
     } break;
     case MsgType::SEED: {
         NET_TRACE("[NET] Received SEED message");
-        if (f.payload.size() == 8+4+1+1 &&
-            (f.payload[13] == (uint8_t)Role::Host || f.payload[13] == (uint8_t)Role::Peer)) {
+        if (f.payload.size() == 14 && f.payload[13] == (uint8_t)Role::Peer && f.payload[12] <= 30) {
             const uint8_t* p = f.payload.data();
             std::lock_guard<std::mutex> lk(seedMu);
+            if (!ready) {
+                if (!isPeerClient_ || le_read_u32(p+8) > 3600) break;
+                seedParams = SeedParams{};
+            } else {
+                const auto restart = static_cast<uint8_t>(GameOverChoice::Restart);
+                if (seedParams.ranked || seedParams.role != Role::Peer ||
+                    localGameOverChoice != restart || remoteGameOverChoice != restart ||
+                    le_read_u32(p+8) != seedParams.start_tick || p[12] != seedParams.input_delay ||
+                    le_read_u64(p) == seedParams.seed) break;
+                localGameOverChoice.store(0); // One seed per agreed rematch.
+            }
             seedParams.seed = le_read_u64(p);
             seedParams.start_tick = le_read_u32(p+8);
             seedParams.input_delay = p[12];
@@ -2310,22 +2329,19 @@ void Session::handleFrame(const Frame& f) {
             const uint32_t from = batch.first_tick;
             const uint16_t cnt = batch.count;
             const uint8_t* arr = batch.masks;
-            // [보안] 신뢰할 수 없는 피어의 INPUT 처리:
-            //  - remoteInputs 무한 증가로 인한 메모리 고갈을 막기 위해 누적 크기를 제한.
-            //  - tick 래핑/원거리 tick 주입으로 인한 desync 를 막기 위해 현재 수신
-            //    지점(lastRemoteTick) 기준 윈도우를 벗어난 tick 은 폐기.
-            constexpr size_t   kMaxRemoteInputs = 8192;  // 버퍼링 가능한 최대 tick 수
-            constexpr uint32_t kMaxTickWindow   = 4096;  // 현재 지점 대비 허용 거리(과거/미래)
+            // Only simulation progress advances the admission window.
+            constexpr uint32_t kMaxRemoteInputs = 8192;
             {
                 std::lock_guard<std::mutex> lk(inMu);
-                const uint32_t cur = lastRemoteTick.load();
+                const auto eligible = [&](uint32_t tick) {
+                    return tick >= consumedTick_ && tick - consumedTick_ <= kMaxRemoteInputs;
+                };
                 // Check all eligible new keys before applying this batch. Partial
                 // admission could ACK beyond an input we silently dropped.
                 size_t newEntries = 0;
                 for (uint16_t i = 0; i < cnt; ++i) {
                     const uint32_t tick = from + i;
-                    const uint32_t dist = (tick >= cur) ? (tick - cur) : (cur - tick);
-                    if (dist <= kMaxTickWindow && remoteInputs.find(tick) == remoteInputs.end())
+                    if (eligible(tick) && remoteInputs.find(tick) == remoteInputs.end())
                         ++newEntries;
                 }
                 if (newEntries > kMaxRemoteInputs - remoteInputs.size()) {
@@ -2336,8 +2352,7 @@ void Session::handleFrame(const Frame& f) {
                 }
                 for (uint16_t i=0;i<cnt;++i) {
                     const uint32_t tick = from + i;
-                    const uint32_t dist = (tick >= cur) ? (tick - cur) : (cur - tick);
-                    if (dist > kMaxTickWindow) continue;  // 윈도우 밖(가비지/래핑) 폐기
+                    if (!eligible(tick)) continue;  // 윈도우 밖(가비지/래핑) 폐기
                     remoteInputs.emplace(tick, arr[i]);
                     if (tick > lastRemoteTick) lastRemoteTick = tick;
                 }
@@ -2436,13 +2451,13 @@ INPUT 페이로드는 `[from_tick:u32][count:u16][mask0:u8]...[maskN-1:u8]` 형�
 **현재 소스 발췌 — `net/session.cpp`**
 
 ```cpp
-            constexpr size_t   kMaxRemoteInputs = 8192;  // 버퍼링 가능한 최대 tick 수
-            constexpr uint32_t kMaxTickWindow   = 4096;  // 현재 지점 대비 허용 거리(과거/미래)
+            // Only simulation progress advances the admission window.
+            constexpr uint32_t kMaxRemoteInputs = 8192;
 ```
 
 두 가드가 서로 다른 공격을 막는다.
 
-- **`kMaxTickWindow = 4096`** — 현재 수신 지점(`lastRemoteTick`) 기준으로 과거·미래 4096틱(약 68초) 밖의 tick 은 버린다. 단일 배치의 틱 래핑은 decode_input_payload가 먼저 막는다. 이 거리 검사는 이미 유효한 틱 중 현재 수신 지점에서 멀리 떨어진 값을 제한한다. 거리 검사만으로 래핑 방어를 대신할 수 없다. 거리 계산이 `(tick >= cur) ? (tick - cur) : (cur - tick)` 인 것도 언더플로 회피다.
+- **입력 범위** — 시뮬레이션이 소비하는 틱을 기준으로 `[consumedTick_, consumedTick_ + 8192]`만 받아들인다. 수신 최댓값이 커져도 기준은 움직이지 않는다. 소비한 과거 입력은 정리한다.
 - **`kMaxRemoteInputs = 8192`** — 같은 잠금 안에서 배치의 거리 정책을 통과하는 신규 키 수를 먼저 센다. 전부 보관할 수 없으면 map/watermark를 바꾸지 않고 ACK도 보내지 않으며 실패를 표시한다. 들어갈 수 있으면 적용한다. 남은 1칸에 신규 2개가 온 경우 한 개만 저장하는 오류를 막는다. 이미 보관한 키는 추가 공간을 요구하지 않으며 현재 emplace의 기존 값 유지 정책은 그대로다. 장기간 소비가 멈추거나 생산이 앞서면 정상 연결도 이 운영 상한에 닿을 수 있다.
 
 **`inMu` 잠금이 for 루프 밖에 한 번만 있다**는 점도 의도적이다. 예전에는 틱마다 lock/unlock 을 반복했는데, 매치 시작 직후 수백 프레임이 한꺼번에 도착하는 구간에서 메인 스레드의 `GetRemoteInput` 과 경합해 게임 루프가 밀렸다. 루프 전체를 한 번의 임계 구역으로 묶으면 메인 스레드가 기다리는 총 시간이 오히려 줄어든다.
@@ -2533,7 +2548,7 @@ UTF-8 중간 바이트에서 잘릴 수 있으므로 호출부에서 "문자" �
 | `recvBuf` (프레임 파싱 전 누적) | `Session` (ioThread) | 파싱 후에는 최대 크기 프레임의 불완전 tail만 유지 | 매 recv 후 완성 프레임 제거, 오버사이즈 LEN 선언 시 `clear()` + `false` | `net/framing.cpp`, `net/session.cpp` |
 | 단일 프레임 payload | 프로토콜 | 4096 B (`net::kMaxPayloadBytes`) | 송신: 빈 벡터 반환 / 수신: 스트림 폐기 | `net/framing.h` |
 | `remoteInputs` (수신 입력 맵) | `Session` | 8192 엔트리 | 배치의 적용 대상 신규 키가 전부 들어갈 수 없으면 배치 미적용·ACK 생략·실패 표시 | `net/session.cpp` |
-| INPUT tick 윈도우 | `Session` | ±4096 틱 | 해당 tick 폐기 | `net/session.cpp` |
+| INPUT tick 윈도우 | `Session` | 소비 기준 0~8192틱 | 해당 tick 폐기 | `net/session.cpp` |
 | `chatQ_` (수신 채팅 큐) | `Session` | 256줄 | 가장 오래된 것 pop | `net/session.cpp` |
 | CHAT 송신 텍스트 | `Session` | 1024 B | 잘라서 송신 | `net/session.cpp` |
 | 네이티브 `tcp_send_all` 전체 호출 | `net/socket.cpp` | 시도 전5초 마감 검사 | `false` 반환 → 연결 실패 처리 | `net/socket.cpp` |
@@ -2758,23 +2773,13 @@ sequenceDiagram
                     gameOverState == GameOverState::None &&
                     !gameLocal->gameOver && !gameRemote->gameOver)
                 {
-                    // 창 드래그 등으로 메인 스레드가 멈춘 동안 ioThread 가 자동으로
-                    // INPUT(t,0) 을 상대에게 흘려 lockstep 을 계속 돌렸다면, 우리도
-                    // 그 구간을 0 으로 채워 localInputs 와 peer 관측치가 일치하도록
-                    // 맞춘다. 그렇지 않으면 같은 tick 에 우리 sim 은 inputMask 를 쓰고
-                    // peer 는 0 을 써 DESYNC.
-                    //   hbEnd==0 은 "heartbeat 한 번도 안 터짐" 을 의미 — 게임 시작
-                    //   tick 0 과 구별하기 위해 반드시 hbEnd>0 조건으로 가드한다.
-                    uint32_t hbEnd = session.heartbeatTickEnd();
-                    if (hbEnd > 0 && hbEnd >= localTickNext) {
-                        for (uint32_t t = localTickNext; t <= hbEnd; ++t) {
-                            localInputs[t] = 0;
-                        }
-                        localTickNext = hbEnd + 1;
+                    // Fill ticks already sent by the stall heartbeat with zero.
+                    auto tick = localTickNext;
+                    if (session.SendNextInput(tick, inputMask)) {
+                        while (localTickNext < tick) localInputs[localTickNext++] = 0;
+                        localInputs[tick] = inputMask;
+                        ++localTickNext;
                     }
-                    localInputs[localTickNext] = inputMask;
-                    session.SendInput(localTickNext, inputMask);
-                    localTickNext++;
                 }
 ```
 
@@ -2854,9 +2859,10 @@ sequenceDiagram
 
 ```cpp
 void Session::ClearInputs() {
+    std::lock_guard<std::mutex> tickLock(outTickMu_);
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
         lastRemoteTick.store(0);
         lastLocalTick.store(0);
     }

@@ -126,6 +126,9 @@ int main(int argc, char **argv) {
     }
     const auto result = game.result();
     require(result.status == net::ResultStatus::Applied && result.winner == 1);
+    game.invalidate();
+    feed(game, 2, UINT32_MAX, 255, now);
+    require(game.result().winner == 1 && game.result().status == net::ResultStatus::Applied);
     if (argc == 2) {
         std::cout << "{\"ticks\":" << ticks << ",\"score_a\":" << result.score_a
                   << ",\"score_b\":" << result.score_b << ",\"lines_a\":" << result.lines_a

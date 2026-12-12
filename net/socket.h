@@ -7,7 +7,7 @@
 #include "native_socket.h"
 
 // TCP 소켓 추상화: 플랫폼 독립적 네트워킹 (Windows WinSock / Linux BSD)
-// 상세: ARCHITECTURE.md §7.1
+// 상세: docs/blog/part6-lockstep-networking.md
 
 namespace net {
 

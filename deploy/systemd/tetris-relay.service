@@ -32,8 +32,8 @@ EnvironmentFile=/etc/tetris/relay.env
 #
 # Same-host meta: secret never leaves loopback. For a separate meta host,
 # explicitly configure its protected HTTPS/private-network endpoint.
-# Gateway owns public IP admission; relay sees only loopback connections.
-ExecStart=/opt/tetris/tetris_relay_reactor --port 7777 --loopback-only --max-sessions-per-ip 128 --meta http://127.0.0.1:8080 --log-level info
+# Local gateway supplies a PROXY v1 address before game frames.
+ExecStart=/opt/tetris/tetris_relay_reactor --port 7777 --loopback-only --trust-loopback-proxy --meta http://127.0.0.1:8080 --log-level info
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

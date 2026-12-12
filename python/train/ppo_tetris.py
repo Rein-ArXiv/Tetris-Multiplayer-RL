@@ -431,6 +431,7 @@ def train(args: argparse.Namespace) -> None:
             model,
             episodes=args.eval_episodes,
             seed=args.eval_seed + 1_000_000,
+            env_kind=args.env,
             device=device,
             max_pieces=args.eval_max_pieces,
         )

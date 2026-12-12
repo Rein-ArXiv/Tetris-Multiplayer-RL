@@ -13,11 +13,11 @@
 namespace {
 int references=0,next_handle=1,duplicate_unloads=0,stops=0,draws=0;
 bool init_ok=true,missing_drop=false,fail_all_loads=false,fail_play=false;
-int failed_plays=0;
+int failed_plays=0, music_starts=0;
 std::set<int> live;
 std::vector<int> plays;
 }
-bool audio_init(){++references;return init_ok;}
+bool audio_init(){if(init_ok)++references;return init_ok;}
 void audio_shutdown(){--references;}
 AudioHandle audio_load_sound(const char* path){
     if(fail_all_loads)return 0;
@@ -26,7 +26,7 @@ AudioHandle audio_load_sound(const char* path){
 }
 void audio_unload_sound(AudioHandle h){if(h&&!live.erase(h))++duplicate_unloads;}
 void audio_play_sound(AudioHandle h){if(h){CHECK(live.count(h));if(fail_play){++failed_plays;return;}plays.push_back(h);}}
-void audio_play_music(AudioHandle h){CHECK(live.count(h));}
+void audio_play_music(AudioHandle h){CHECK(live.count(h));++music_starts;}
 void audio_stop_music(){++stops;}
 std::vector<Color> presentation_palette(std::vector<Color> colors){return colors;}
 void draw_rect(int,int,int,int,Color){++draws;}
@@ -53,7 +53,7 @@ int main(){
         const auto* address=one.get();auto moved=std::move(one);
         CHECK(!one&&moved.get()==address&&&moved->score==&moved->sim.score);
         {
-            Game other(2);CHECK(references==2&&live.size()==9);
+            Game other(2);CHECK(references==2&&live.size()==9&&music_starts==1);
             const auto hash=other.ComputeStateHash();other.Draw();other.DrawBoardAt(3,4);other.DrawNextAt(8,9);
             CHECK(draws>0&&other.ComputeStateHash()==hash);
             other.sim.rotateSoundEvent=true;other.SubmitInput(INPUT_NONE);
@@ -82,7 +82,7 @@ int main(){
     }
     CHECK(references==0&&live.empty()&&duplicate_unloads==0&&stops==1);
     init_ok=false;
-    {Game failed(1);CHECK(references==1&&live.empty());
+    {Game failed(1);CHECK(references==0&&live.empty());
      SimGame reference(1);
      for(int i=0;i<120;++i){
          const auto input=static_cast<uint8_t>(i%17==0?INPUT_DROP:INPUT_NONE);

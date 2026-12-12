@@ -165,7 +165,6 @@ bool audio_init()
         ++s_refCount;
         return s_initialized;
     }
-    ++s_refCount;
 
     s_failureNotices.reset();
 
@@ -229,6 +228,7 @@ bool audio_init()
 
 
     s_sfxOrder.reset();
+    ++s_refCount;
     s_initialized = true;
     return true;
 }
@@ -843,12 +843,11 @@ void SimGame::MoveBlockDrop()
 **현재 소스 발췌 — `src/game.h`**
 
 ```cpp
-    // ── 오디오 핸들 (XAudio2) ───────────────────────────────────────────────
     AudioHandle sndRotate  = 0;
     AudioHandle sndClear   = 0;
     AudioHandle sndDrop    = 0;
     AudioHandle sndGarbage = 0;
-    bool audioInitCalled = false;
+    bool audioAcquired = false;
     bool musicUser = false;
 ```
 
@@ -951,8 +950,8 @@ if (sndDrop == 0) sndDrop = sndRotate;      // 이렇게 하면 안 된다
 
 ```mermaid
 graph TB
-    G1["Game #1<br/>audioInitCalled, musicUser"] --> RC["audio 모듈<br/>s_refCount<br/>(장치 수명)"]
-    G2["Game #2<br/>audioInitCalled, musicUser"] --> RC
+    G1["Game #1<br/>audioAcquired, musicUser"] --> RC["audio 모듈<br/>s_refCount<br/>(장치 수명)"]
+    G2["Game #2<br/>audioAcquired, musicUser"] --> RC
     G1 --> SM["game.cpp 익명 네임스페이스<br/>sharedMusic / sharedMusicUsers<br/>(BGM 에셋 수명)"]
     G2 --> SM
     RC --> DEV["COM + XAudio2 엔진<br/>또는 SDL 오디오 장치"]
@@ -1066,8 +1065,8 @@ Game::Game(uint64_t seed)
     cellColors = presentation_palette(GetCellColors());
 
     // 오디오 초기화 (참조 카운팅 -- 멀티플레이에서 두 번 호출해도 안전)
-    audioInitCalled = true;
-    if (audio_init())
+    audioAcquired = audio_init();
+    if (audioAcquired)
     {
         sndRotate  = audio_load_sound("Sounds/rotate.mp3");
         sndClear   = audio_load_sound("Sounds/clear.mp3");
@@ -1079,7 +1078,7 @@ Game::Game(uint64_t seed)
         if (sharedMusic != 0) {
             ++sharedMusicUsers;
             musicUser = true;
-            audio_play_music(sharedMusic);
+            if (sharedMusicUsers == 1) audio_play_music(sharedMusic);
         }
     }
 }
@@ -1087,7 +1086,7 @@ Game::Game(uint64_t seed)
 
 읽을 때 짚어야 할 다섯 가지.
 
-1. **`audioInitCalled = true;` 가 `audio_init()` 호출보다 먼저다.** `audio_init()` 이 실패해도 `s_refCount` 는 이미 증가한 상태다(§1.3 의 `++s_refCount;` 는 실패 경로 앞에 있다). 따라서 소멸자는 성패와 무관하게 `audio_shutdown()` 을 정확히 한 번 불러 카운트를 되돌려야 한다. `if (audio_init())` 안에 넣었다면 실패 시 카운트가 영원히 새어 나간다.
+1. **초기화 성공 시에만 참조를 얻는다.** 생성자는 성공한 경우에만 `audioAcquired`를 설정하고 소멸자는 이때만 `audio_shutdown()`을 호출한다. 실패한 뒤에는 다음 인스턴스가 다시 초기화를 시도할 수 있다.
 2. **SFX 4 종은 인스턴스별로 로드한다.** 짧은 파일이라 중복 비용이 작고, 인스턴스마다 독립적으로 언로드할 수 있어 수명 관리가 단순하다.
 3. **BGM 은 `sharedMusic == 0` 일 때만 로드한다.** 두 번째 `Game` 은 이미 로드된 핸들을 그대로 쓴다. 약 21.2 MB PCM 이 하나뿐이다.
 4. **`musicUser` 는 인스턴스별 영수증이다.** 로드에 실패해 `sharedMusic == 0` 이면 `musicUser` 는 `false` 로 남고, 이 인스턴스는 소멸 시 카운트를 깎지 않는다. 카운트를 올린 인스턴스만 내린다는 대칭이 유지된다.
@@ -1400,7 +1399,7 @@ static std::mutex    s_mu;       // 콜백 ↔ API 간 공유 상태 보호
 
 SDL의 `std::mutex s_mu`는 우리가 소유한 믹서 상태에 대한 메인 스레드와 콜백의 접근을 직렬화한다. XAudio2에서는 OS가 보이스 내부 상태를 관리하지만, 애플리케이션의 핸들·PCM 소유권까지 자동 보호하지 않는다. 현재 제어 API는 메인 스레드로 모으며 PCM 해제 전 `DestroyVoice`로 OS 읽기 종료를 기다린다. 각 API의 동기화 계약과 SDL의 잠금 책임은 §8.5에서 구별한다.
 
-`s_refCount`는 모듈에 대한 초기화 시도와 종료 호출의 짝을 센다. 실패한 시도도 종료 호출로 되돌린다는 공개 계약이다. 반면 `s_audioOwned`는 SDL 초기화에 **성공해서 실제로 획득한 참조**가 아직 남았는지를 기록한다. 장치 열기 실패에서 그 참조를 반환했다면 종료 때 다시 반환하지 않는다. 두 수명을 섞으면 다른 모듈의 SDL 참조까지 감소시킬 수 있다.
+`s_refCount`는 초기화에 성공하고 아직 반환하지 않은 참조를 센다. 반면 `s_audioOwned`는 SDL 초기화에 **성공해서 실제로 획득한 참조**가 아직 남았는지를 기록한다. 장치 열기 실패에서 그 참조를 반환했다면 종료 때 다시 반환하지 않는다. 두 수명을 섞으면 다른 모듈의 SDL 참조까지 감소시킬 수 있다.
 
 C++ 저장소 준비는 장치 획득 전에 끝낸다. 저장소 할당 실패는 false로 돌려주며, 장치를 이미 연 뒤 발생할 수 있는 예외 정리 경로를 줄인다. 종료는 [SDL_CloseAudioDevice](https://wiki.libsdl.org/SDL2/SDL_CloseAudioDevice)가 콜백 종료를 기다린 뒤 보이스와 PCM을 지우는 순서다. 제어 API끼리는 메인 스레드에서 순차 호출한다.
 
@@ -1525,7 +1524,6 @@ void audio_set_sfx_enabled(bool on)
 bool audio_init()
 {
     if (s_refCount > 0) { ++s_refCount; return s_initialized; }
-    ++s_refCount;
 
     // Prepare C++ storage before acquiring OS resources.
     try {
@@ -1570,6 +1568,7 @@ bool audio_init()
     s_bgm = {};
 
     SDL_PauseAudioDevice(s_dev, 0);
+    ++s_refCount;
     s_initialized = true;
     return true;
 }
@@ -1729,9 +1728,8 @@ void audio_play_sound(AudioHandle h)
 {
     if (!s_initialized) return;
     if (!s_sfxEnabled) return;
-    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
-
     std::lock_guard<std::mutex> lk(s_mu);
+    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
     int slot = -1;
     for (int i = 0; i < MAX_SFX_VOICES; ++i) {
         if (!s_sfx[i].active) { slot = i; break; }
@@ -1744,9 +1742,8 @@ void audio_play_sound(AudioHandle h)
 void audio_play_music(AudioHandle h)
 {
     if (!s_initialized) return;
-    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
-
     std::lock_guard<std::mutex> lk(s_mu);
+    if (h <= 0 || h >= (int)s_sounds.size() || !s_sounds[h].valid) return;
     s_currentMusic = h;                       // off→on 복원용으로 항상 기억
     s_bgm = s_musicEnabled ? Voice{ h, 0, true, true } : Voice{};
 }
@@ -1968,7 +1965,7 @@ audio_init() 실패
 
 두 백엔드는 초기화 실패와 무효 핸들을 런타임 가드로 처리한다. 핸들 0은 로드 실패를 재생 no-op에 연결한다. 공통 로더와 후속 저장 구간은 C++ 할당 오류를 실패 결과로 바꾸고 자원을 정리한다. 이런 명시적인 실패 경로가 있다는 것과 모든 API·OS 오류에 대한 정적 안전성 증명은 구별한다.
 
-`Game` 쪽도 같은 원칙을 따른다. 생성자는 `if (audio_init())` 로 감싸 실패 시 로드를 아예 시도하지 않고, 소멸자는 `audioInitCalled` 가드로 카운트만 정확히 되돌린다(§5.3).
+`Game` 쪽도 같은 원칙을 따른다. 생성자는 `if (audio_init())` 로 감싸 실패 시 로드를 아예 시도하지 않고, 소멸자는 `audioAcquired` 가드로 카운트만 정확히 되돌린다(§5.3).
 
 ### 10.2 실패 시나리오 (XAudio2)
 
@@ -2508,12 +2505,12 @@ SDL 백엔드에서 대응되는 것은 `SDL_PauseAudioDevice(s_dev, 1)` → `SD
 void audio_unload_sound(AudioHandle h)
 {
     if (!s_initialized) return;
-    if (h <= 0 || h >= (int)s_sounds.size()) return;
 
     // Disconnect every reader under the lock; release storage after unlocking.
     std::vector<int16_t> retired;
     {
         std::lock_guard<std::mutex> lk(s_mu);
+        if (h <= 0 || h >= (int)s_sounds.size()) return;
         if (s_bgm.handle == h) s_bgm = {};
         if (s_currentMusic == h) s_currentMusic = 0;
         for (auto& v : s_sfx) if (v.handle == h) v = {};
@@ -2521,7 +2518,6 @@ void audio_unload_sound(AudioHandle h)
         s_sounds[h].valid = false;
     }
 }
-
 ```
 
 대량 로드를 플레이 시작 전에 수행하면 플레이 중의 부하를 줄일 수 있다. 그러나 공유 장치에서 음악이 재생되는 중 새 Game이 만들어지는 경로도 있으므로 생성자 로드라는 이유만으로 경합이 없어지지는 않는다. reserve는 준비 시점에 충분한 용량을 확보했을 때 일부 재할당을 줄인다. 이미 재생 중인 공유 vector의 reserve도 잠금이 필요하고 용량을 넘으면 다시 재할당한다. 더 강한 지연 제약이 필요하면 고정 용량 저장소·제어 명령 전달·해제 회수 경계를 함께 설계한다.

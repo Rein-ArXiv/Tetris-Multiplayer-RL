@@ -26,7 +26,7 @@ C++17과 CMake를 사용하며, 엔진 없이 직접 구현한 OpenGL 3.3 Core 2
 - `tetris`, `sim_hash_dump`, `tetris_relay_reactor`, `tetris_relay`, `tetris_meta`는 CMake 타깃으로 분리되어 있습니다.
 - 릴레이는 바이너리가 둘입니다. 배포 대상은 이벤트 루프 하나로 도는 `tetris_relay_reactor`이고, 연결당 스레드 모델인 `tetris_relay`는 같은 계약을 스레드로 설명하는 교재용 참조 구현이라 서버 번들에 넣지 않습니다.
 - `Single vs Bot`은 `assets/opponents.cfg`의 캐릭터별 모델·아이콘·일러스트·속도를 사용합니다. 기본 세 상대는 휴리스틱과 임시 이미지입니다. ONNX 상대는 `TETRIS_BUILD_BOT=ON`이 필요합니다.
-- 랭크 PvP는 서버가 seed·입력으로 종료를 재현한 뒤 보상합니다. [Part 18](docs/blog/part18-authoritative-results.md)에 검증 한도와 실패 상태를 설명했습니다.
+- 랭크 PvP는 서버가 시드와 입력으로 승패를 판정합니다. 승패가 확정되기 전에 연결이 끊기면 미완료(`Incomplete`)로 처리하며 RP와 BP를 지급하지 않습니다. [Part 18](docs/blog/part18-authoritative-results.md)에 검증 한도와 실패 상태를 설명했습니다.
 - 봇전 공용 BP는 meta의 `--bot-rewards`를 켰을 때 서버 리플레이 검증 후 지급합니다. [캐릭터·Colab·BP 실행 안내](docs/bots-and-colab.md)를 참고하세요.
 - Python 쪽은 Colab 부트스트랩, Gymnasium 환경,
   PPO/DQN/DDQN/CBMPI/REINFORCE/A2C/n-step AC/CEM/MuZero-style 학습 루프,
@@ -131,14 +131,15 @@ make release-linux
 | 옵션 | 기본값 | 결과 | 설명 |
 |---|---:|---|---|
 | `TETRIS_BUILD_GAME` | ON | `tetris` | 게임 클라이언트 |
-| `TETRIS_BUILD_TEST` | ON | `sim_hash_dump`, `worker_group_test`, `reactor_test`, `loop_primitives_test` | 결정론 해시, relay worker 수명, 이벤트 루프(epoll/IOCP) 준비성·wake 계약, 루프 지원 도구(TimerQueue/Offload) 회귀 테스트 |
-| `TETRIS_BUILD_RELAY` | OFF | `tetris_relay_reactor`, `tetris_relay` | TCP 릴레이/룸/매치메이킹 서버. 배포 대상은 이벤트 루프 바이너리 `tetris_relay_reactor`이고, `tetris_relay`는 연결당 스레드 모델의 교재용 참조 구현 |
+| `TETRIS_BUILD_TEST` | ON | `sim_hash_dump`, `worker_group_test`, `reactor_test`, `loop_primitives_test`, `input_route_test`, `ranked_game_test`, `json_input_test`, 봇·입장권 테스트 등 | 결정론 해시, relay worker 수명, 이벤트 루프(epoll/IOCP) 준비성·wake 계약, 루프 지원 도구(TimerQueue/Offload) 회귀 테스트 |
+| `TETRIS_BUILD_RELAY` | OFF | `tetris_relay` | 스레드 기반 참조 릴레이 |
+| `TETRIS_BUILD_REACTOR` | Linux·Windows ON | `tetris_relay_reactor` | 릴레이 빌드와 함께 켜면 운영용 이벤트 루프 서버 생성 |
 | `TETRIS_BUILD_META` | OFF | `tetris_meta` | HTTP+SQLite guest/랭킹/리더보드 서버 |
 | `TETRIS_BUILD_PY` | OFF | `tetris_py` | pybind11 기반 Python 시뮬레이션 모듈 |
 | `TETRIS_BUILD_BOT` | OFF | `tetris`, `tetris_meta` | ONNX Runtime 기반 봇 추론·선택적 PvE 검증 |
 | `TETRIS_USE_SDL2` | Windows OFF, 그 외 ON | 백엔드 선택 | SDL2 창·입력·OpenGL 컨텍스트·오디오 사용 |
 | `TETRIS_BUILD_WSS` | OFF (release ON) | `tetris`, `tetris_wss_gateway` | Boost.Beast·OpenSSL 기반 보안 게임 연결 |
-| `TETRIS_ENABLE_HTTPS` | ON | `tetris`, `tetris_relay` | OpenSSL이 있으면 `https://` meta URL 지원 |
+| `TETRIS_ENABLE_HTTPS` | ON | `tetris`, `tetris_relay`, `tetris_relay_reactor` | OpenSSL이 있으면 `https://` meta URL 지원 |
 | `TETRIS_ENABLE_DEBUG_UI` | OFF | `tetris` | 개발용 NET HUD / 해시 덤프 핫키 활성화 |
 | `TETRIS_ENABLE_NET_TRACE` | OFF | `tetris` | 클라이언트 net/session 상세 trace 로그 활성화 |
 | `TETRIS_DEFAULT_RELAY_ENDPOINT` | `127.0.0.1:7777` | `tetris` | 메뉴 Matchmaking/Custom Room 기본 릴레이 |
@@ -181,7 +182,7 @@ Linux/macOS Makefile 또는 Ninja에서는 `-DCMAKE_BUILD_TYPE=Release`를 사�
 |---|---|
 | `--host <port>` | 직접 접속용 호스트로 대기 |
 | `--connect <host[:port]>` | 직접 호스트에 접속 |
-| `--queue <host[:port]>` | 릴레이 랜덤 큐에 즉시 참가 |
+| `--queue <host[:port] 또는 wss://host[:port]/play>` | 릴레이 랜덤 큐에 즉시 참가 |
 | `--relay <host[:port] 또는 wss://host[:port]/play>` | 메뉴의 Matchmaking/Custom Room에서 사용할 릴레이 주소 지정 |
 | `--meta <http(s)://host[:port]>` | 랭킹(RP/레벨/BP)·리더보드용 `tetris_meta` URL |
 
@@ -243,10 +244,11 @@ export TETRIS_RELAY_SECRET='change-this-long-random-secret'
 릴레이 서버:
 
 ```bash
+# 운영용 릴레이·WSS·meta는 cmake --preset servers-production 후 cmake --build --preset servers-production
 cmake -S . -B build-relay -DTETRIS_BUILD_GAME=OFF -DTETRIS_BUILD_RELAY=ON
 cmake --build build-relay --config Release --target tetris_relay_reactor
 export TETRIS_RELAY_SECRET='change-this-long-random-secret'
-./build-relay/tetris_relay_reactor --port 7777 --loopback-only --max-sessions-per-ip 128 --meta http://127.0.0.1:8080 --log-level info
+./build-relay/tetris_relay_reactor --port 7777 --loopback-only --trust-loopback-proxy --meta http://127.0.0.1:8080 --log-level info
 ```
 
 Linux 서버 번들은 다음 스크립트로 만듭니다. `tetris_relay_reactor`, `tetris_meta`, `tetris_wss_gateway`,
@@ -258,10 +260,8 @@ systemd/Caddy/cloudflared 예시, DB 백업 스크립트가 함께 들어갑니�
 ./scripts/release_server_linux.sh
 ```
 
-릴레이 플래그와 기본값의 정본은 `./tetris_relay_reactor --help` 이고, 운영용
-기본값 표는 `DEPLOY.md` 의 릴레이 운영 절에 한 벌만 두었습니다 — 같은 숫자를 두
-문서에 적어 두면 한쪽이 반드시 먼저 낡기 때문입니다. 여기에는 값이 아니라 운영
-판단에 필요한 이유만 적습니다.
+릴레이 옵션과 기본값은 `./tetris_relay_reactor --help`에서 확인할 수 있습니다.
+WSS 게이트웨이에 `--forward-client-ip`를 함께 지정하는 방법은 [공개 서버 배포 가이드](docs/public-server-deployment.md)를 참고하세요.
 
 `--log-level`은 운영에서 `info`로 둡니다. `warn`으로 띄우면 정상 운영 구간이
 통째로 침묵합니다 — 기동 줄도, per-IP 거절 줄도, 주기 상태 줄도 나오지 않아
@@ -285,7 +285,8 @@ per-IP 상한은 두 개가 독립적으로 걸립니다. 핸드셰이크 예산
 프레임으로 사유를 알려 주고, 같은 사유가 상태 줄의 카운터로도 쌓입니다.
 사유는 `ServerFull`(전체 연결 상한), `IpSessionLimit`(per-IP 세션 상한),
 `IpHandshakeLimit`(per-IP 핸드셰이크 상한), `TxBudget`(보류 송신 예산 초과),
-`AuthBacklog`(meta 인증 대기 상한)입니다. 유저가 "못 들어간다"고 할 때 어느
+`AuthBacklog`(meta 인증 대기 상한), `RoomGuessLimit`(방 코드 오답 한도),
+`QueueNoShow`(매칭 수락 불참 한도)입니다. 유저가 "못 들어간다"고 할 때 어느
 상한에 걸렸는지 로그만으로 답할 수 있게 하려는 것입니다.
 
 `--meta`를 준 상태에서 relay secret이 없으면 릴레이는 기동 자체를 거부합니다.
@@ -299,8 +300,8 @@ secret 없이 ranked로 뜨면 meta가 `POST /v1/matches`를 거절해 경기 �
 ```
 
 `--meta` 없는 relay는 명시적인 unranked 모드로 동작합니다. 반대로 ranked relay의
-meta가 응답하지 않으면 최근 성공 인증 캐시만 제한적으로 사용할 수 있고, 차가운
-relay나 cache miss는 입장을 거부합니다. 게임 클라이언트의 랭킹 UI가 offline이라는
+meta가 응답하지 않으면 일회용 티켓을 검증할 수 없어 입장을 거부합니다.
+게임 클라이언트의 랭킹 UI가 offline이라는
 사실만으로 자동 unranked 전환이 일어나지는 않습니다.
 `tetris_meta`는 기본적으로 `TETRIS_RELAY_SECRET` 또는 `--relay-secret` 없이
 시작하지 않습니다. 로컬 테스트에서만 `--allow-public-matches`를 명시해
@@ -420,7 +421,7 @@ uv sync --dev --extra train --extra export
 - Python 시뮬레이션 바인딩과 RL 실험용 환경
 - 선택형 ONNX Runtime 로컬 봇 추론
 - 설정 화면: BGM/SFX 볼륨, 화면 흔들림(마스터/하드드롭), 창 스케일·전체화면,
-  VSync, 고스트 피스 — 변경 즉시 적용되고 플랫폼별 user-data 경로의
+  VSync, 고스트 피스, UI 애니메이션 — 변경 즉시 적용되고 플랫폼별 user-data 경로의
   `settings.cfg`에 저장(경로를 구할 수 없으면 실행 디렉터리로 폴백)
 - Customize 화면(메타 서버 연동 시): 매치로 적립한 BP(승 +30 / 패 +10)로
   캐릭터 아이콘을 구매·선택 — 선택은 서버에 영속되고 모든 대전 화면의 YOU
@@ -435,7 +436,9 @@ uv sync --dev --extra train --extra export
 | Arrow Down | 소프트 드롭 |
 | Space | 하드 드롭 |
 | F5 / F6 | 리플레이 기록 / 저장 |
-| H | 상태 해시 출력 |
+| H | 상태 해시 출력 (TETRIS_ENABLE_DEBUG_UI=ON) |
+| T | 온라인 채팅 입력 |
+| Esc | 나가기 확인 또는 입력 취소 |
 | R | 게임 오버 후 재시작 |
 | Q | 게임 오버 후 타이틀 복귀 또는 취소 |
 

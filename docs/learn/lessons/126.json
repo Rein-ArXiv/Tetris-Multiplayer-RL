@@ -82,7 +82,7 @@
       ],
       "reference": {
         "path": "server/reactor_relay.cpp",
-        "symbol": "pause_peer_read",
+        "symbol": "void pause_peer_read(",
         "invariant": "관심 구독과 현재 연결의 처리 정책을 함께 관리한다.",
         "mayDiffer": "현재 서버는 보류 송신의 역압력으로 상대 읽기를 멈추고 다시 연다. 학습용 interest 0은 OS 배열에서 제외하는 명시적인 완전 정지다."
       }

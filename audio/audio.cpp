@@ -117,7 +117,6 @@ bool audio_init()
         ++s_refCount;
         return s_initialized;
     }
-    ++s_refCount;
 
     s_failureNotices.reset();
 
@@ -181,6 +180,7 @@ bool audio_init()
 
 
     s_sfxOrder.reset();
+    ++s_refCount;
     s_initialized = true;
     return true;
 }

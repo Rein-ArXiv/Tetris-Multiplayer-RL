@@ -247,7 +247,7 @@
       ],
       "reference": {
         "path": "src/main.cpp",
-        "symbol": "// Join socket work and release Game-owned audio",
+        "symbol": "if (publicIpTask.valid()) publicIpTask.wait();",
         "invariant": "장치와 백엔드가 살아 있는 동안 그 자원의 소유자를 먼저 정리한다.",
         "mayDiffer": "플랫폼·오디오 구현이 달라도 의존하는 자원을 먼저 파괴하는 수명 계약을 유지한다.",
         "omitted": "정상 종료 순서와 예외·조기 실패 경로의 범위는 각각 검토해야 한다."

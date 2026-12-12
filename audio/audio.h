@@ -14,7 +14,7 @@ using AudioHandle = int;
 
 // 선택된 오디오 백엔드 초기화.
 // 참조 카운팅: 여러 번 호출해도 안전 (첫 호출만 실제 초기화).
-// 실패 시 false. 성공 여부와 관계없이 각 호출을 audio_shutdown과 짝짓는다.
+// 실패 시 false. 성공한 호출만 audio_shutdown과 짝짓는다.
 bool audio_init();
 
 // 선택된 오디오 백엔드 종료. 참조 카운팅: 마지막 호출만 실제 해제.

@@ -119,13 +119,16 @@ def stack(meta, certificates, request):
     relay = executable(request.param)
     gateway = executable("tetris_wss_gateway")
     backend_port, public_port = _free_port(), _free_port()
+    forward = request.param == "tetris_relay_reactor"
     relay_process = subprocess.Popen([str(relay), "--port", str(backend_port), "--loopback-only",
+                                     *(["--trust-loopback-proxy"] if forward else []),
                                      "--meta", meta, "--meta-secret", SECRET],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     gateway_process = None
     try:
         assert _wait_listen(backend_port)
         gateway_process = subprocess.Popen([str(gateway), "--bind", "127.0.0.1", "--port", str(public_port),
+                                           *(["--forward-client-ip"] if forward else []),
                                            "--backend-port", str(backend_port), "--cert", str(certificates / "cert.pem"),
                                            "--key", str(certificates / "key.pem"), "--origin", "https://game.example.test"],
                                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)

@@ -32,26 +32,26 @@
     },
     "part4": {
       "path": "docs/blog/part4-game-wrapper-and-loop.md",
-      "sha256": "f3c50116133decd93315eaee31bb701c35097583a70d1aae53c06fc037b68a0d",
-      "lines": 2565,
+      "sha256": "b077f47e632ee5cf00d9568c1b3bef1dd033961273ab46e827b778eed57b7b7a",
+      "lines": 2568,
       "codeBlocks": 63
     },
     "part5": {
       "path": "docs/blog/part5-audio.md",
-      "sha256": "051cd3c73c67bcbfd242bdf39b8b2de8147e664c766e319216c6dc073383572f",
-      "lines": 2627,
+      "sha256": "9bb3a078a18515d423062dc7534043bf021c8aa5396e349bc391f08a565b9e9f",
+      "lines": 2623,
       "codeBlocks": 60
     },
     "part6": {
       "path": "docs/blog/part6-lockstep-networking.md",
-      "sha256": "55197b864ac65a47f83a3eabe3a4b28f3e8049c0a32d0b8f718de0e4fd625a8c",
-      "lines": 3745,
+      "sha256": "38aa433996b1f03750a91f6d5136a39d3fec8ecb7944ddd838970583cbec2562",
+      "lines": 3751,
       "codeBlocks": 93
     },
     "part7": {
       "path": "docs/blog/part7-relay-server.md",
-      "sha256": "f98eda7bc6073650d1aedc02f0368446b73d1664b3207ff8fd2f45d7424ff4a1",
-      "lines": 4818,
+      "sha256": "ebb498d65d0a46c9e25fb55a1dc3ed1e8bce0b7d73593912df32bb705e074cb0",
+      "lines": 4850,
       "codeBlocks": 67
     },
     "part8": {
@@ -68,8 +68,8 @@
     },
     "part10": {
       "path": "docs/blog/part10-meta-and-ranking.md",
-      "sha256": "c11cd6726e9cfd59efd315a5bf106384e71999067a055b97367b6cc49ebe5dab",
-      "lines": 3287,
+      "sha256": "1f4f8a8f547bdf234e2624d070f6043166004d89a30b70a3a199d2d10b98b676",
+      "lines": 3296,
       "codeBlocks": 71
     },
     "part11": {
@@ -80,8 +80,8 @@
     },
     "part12": {
       "path": "docs/blog/part12-hardening-and-release.md",
-      "sha256": "f5bd464eff017080531963ed87e0373938a1c1604d218d5393055befb0854106",
-      "lines": 1955,
+      "sha256": "e896076c6708a505fab93c4f5aa0ac9cc82c69dcc427f4ed56bd0301a74e701c",
+      "lines": 1963,
       "codeBlocks": 51
     },
     "part13": {
@@ -92,8 +92,8 @@
     },
     "part14": {
       "path": "docs/blog/part14-event-loop-scaling.md",
-      "sha256": "0ea08366c53152d0173a06c844e8fb013cde2ccbc61c3f889351361990f8c0be",
-      "lines": 3878,
+      "sha256": "a08c4acb8f91c55a683afcb2bb336376830cccf9bc309fe8170b08b1d3a66a63",
+      "lines": 3877,
       "codeBlocks": 102
     },
     "part15": {
@@ -104,8 +104,8 @@
     },
     "part16": {
       "path": "docs/blog/part16-secure-admission.md",
-      "sha256": "fad0afdd5607b906dc779d796d0a5dada4d0f0f25a73f1d2eddb122cb03291d3",
-      "lines": 633,
+      "sha256": "19bc241cc6e3cff0f39c6534c6f3cf12835e81978ad3c683de61e2872a6e733f",
+      "lines": 632,
       "codeBlocks": 15
     },
     "part17": {
@@ -116,9 +116,15 @@
     },
     "part18": {
       "path": "docs/blog/part18-authoritative-results.md",
-      "sha256": "bfe82aa0552bd7154d24ffb5beb9027d03f62a6ad4b124f637952340961212ea",
+      "sha256": "0280d69bcd95456db3154eb6996bcefcacfc91f012abb1e786a9f05faa6fe229",
       "lines": 595,
       "codeBlocks": 8
+    },
+    "additional-audit-findings": {
+      "path": "docs/additional-audit-findings.md",
+      "sha256": "b77cd66ba9f533c80465180b70347ec240b016962adfe8cd12bfb61840de7993",
+      "lines": 13,
+      "codeBlocks": 0
     },
     "architecture-quality-review": {
       "path": "docs/architecture-quality-review.md",
@@ -140,7 +146,7 @@
     },
     "code-review": {
       "path": "docs/code-review.md",
-      "sha256": "d1d2836f2e5f687b8b89975efc17a5678967b1b1dcc68aeb7b48418a1b715a7f",
+      "sha256": "5eb6c9f88b31e7712577ed12d95e1f4ee998ac49983628f13af988ab6dad3c96",
       "lines": 192,
       "codeBlocks": 1
     },
@@ -158,8 +164,8 @@
     },
     "public-server-deployment": {
       "path": "docs/public-server-deployment.md",
-      "sha256": "af577ed39d124bf43bfafaf439b554ffd6611d10c9fcae1469b40550f06a2d9a",
-      "lines": 209,
+      "sha256": "6493cd0b54f941e3c2fa971488be38ecb7cb3f4146f0c17021514130599b1174",
+      "lines": 215,
       "codeBlocks": 7
     },
     "release-readiness": {
@@ -181,15 +187,15 @@
       "lines": 851
     },
     "CMakePresets.json": {
-      "sha256": "1b7a477dcd5fd572b525d2c3cdec430a9ecfc0a62a869f41eb0fd960e9b48e6c",
-      "lines": 123
+      "sha256": "3f702cffb17accf2b926014a8a9d8a1097a38e592f68bc2b72bf022434902c00",
+      "lines": 143
     },
     "audio/audio.cpp": {
-      "sha256": "afe333792ae9134d7046a8684a5223c0a501709391352a9df2b566c9be4659c9",
+      "sha256": "1ff70a67dfdcec77b3cb30e832d6e17ba9e3d473b53f8e53924d1e0fadba054c",
       "lines": 507
     },
     "audio/audio.h": {
-      "sha256": "a79647782652f6b18b758ac2e541e1364357275899a0c355de730a61d5335f18",
+      "sha256": "0c98afe8b8db6e5b79126f4726bb719fff0fdfe80e6441a9c2da3dcd1045674d",
       "lines": 54
     },
     "audio/mix_s16.h": {
@@ -209,8 +215,8 @@
       "lines": 62
     },
     "audio/sdl_audio.cpp": {
-      "sha256": "8d29beae859e8ad9feba1eaa17d1a98c96db149525ba56059cc862a9c4ebd72c",
-      "lines": 389
+      "sha256": "5bf196df3b55c412a8c173ac4c2b7ee527875690f7f569a9432244846f504e09",
+      "lines": 387
     },
     "audio/voice_order.h": {
       "sha256": "c3270aaea59f329c4dda685168b61cbc74f5cb50aede8d499f6d8e30a7cfc5c0",
@@ -269,7 +275,7 @@
       "lines": 24
     },
     "bot/reward_replay.h": {
-      "sha256": "8186eefb99f734d7af68c5c728865e907c03af86a00c18a953fd22f5b0645eea",
+      "sha256": "0c2bd4fe8dd843cbf6aad181311082675697f31e7077ac6a61297e34f2bd1e7b",
       "lines": 69
     },
     "bot/run_status.h": {
@@ -321,16 +327,16 @@
       "lines": 105
     },
     "deploy/systemd/tetris-meta.service": {
-      "sha256": "c78994f706cb07c8e84a1a72f194a1fae9652d56155846ad881ece016fd1fd6f",
+      "sha256": "51651266d5d76e9fbfde9ef58d1e590d655a140d69afd1b7b470d4c2f4facd92",
       "lines": 61
     },
     "deploy/systemd/tetris-wss.service": {
-      "sha256": "231446b4722510cf3aeb2a6ecb4b451a45b0fb883ec7376c2c6471fbf1f6b896",
+      "sha256": "52b69690dfd89193f750be1afb9f130f1c19ed654416c1ddd5247432fc8e4a39",
       "lines": 29
     },
     "meta/account_client.cpp": {
-      "sha256": "6eea10b6761e26c2442153b0d2da8cddc38956c2ca6a3570d7e7903266deea0b",
-      "lines": 232
+      "sha256": "71159be573acc1e862eac21ed198a0e7ed4287c0143d70ce5b1e7631fc1f1163",
+      "lines": 238
     },
     "meta/account_client.h": {
       "sha256": "9a6a2a95640b6266086ccdd2c57cffdcdef9506fac1367f2487c90c7dcbfd3f3",
@@ -341,16 +347,16 @@
       "lines": 89
     },
     "meta/api_server.cpp": {
-      "sha256": "fac98d2ec2ef25cff33db8f4e06d041fabd53072a36787bd638b54a4ac2c300f",
-      "lines": 532
+      "sha256": "9a3cff0378e59cc17d5761f0b0956d6c7d6e28b38b63f26442b1e0a05f01db6d",
+      "lines": 521
     },
     "meta/api_server.h": {
       "sha256": "0960c5821f42a0e1410e9d00931f412976f4152619bab5462adc690b0e939e86",
       "lines": 43
     },
     "meta/bot_challenges.cpp": {
-      "sha256": "29fa0345725412031f23f1861979001373d28a9351298992e943c4bac3a4051e",
-      "lines": 148
+      "sha256": "cadf4365b9bde65a29720ab58e5810d10b200d661d970ee217dc244d813ec4a8",
+      "lines": 163
     },
     "meta/credentials.cpp": {
       "sha256": "884fb179b8b29e1c48f7020c936bd719487b0d112dc2adfc2911a1e22cb71583",
@@ -377,16 +383,16 @@
       "lines": 61
     },
     "meta/http_client.cpp": {
-      "sha256": "64964ca4770f7c32321fe2a3c4dfd409fda34404295dbf7a47955435559a01f9",
-      "lines": 480
+      "sha256": "bd56dbf853c815c785bdd7679c64a828ca4799aeb93299dee607ff216ab7d444",
+      "lines": 489
     },
     "meta/http_client.h": {
       "sha256": "be29745e449723686113e563834f5bb2f499387dcfb4827a4785a7eb92dff6e5",
       "lines": 140
     },
     "meta/json_input.h": {
-      "sha256": "7498c1107178ab5a517f5f4eb68095758576ac72f9ceb3fc15123b6dd3f0de99",
-      "lines": 69
+      "sha256": "6bb7e134cb6f37f724ecc84ad28ed1b4fce359231ab3e08715382b69ed963aba",
+      "lines": 76
     },
     "meta/json_routes.h": {
       "sha256": "a7ce99583e425714d3fbca08768c09c93caf2255ce3beacbf0b1341e0d64a50f",
@@ -417,8 +423,8 @@
       "lines": 57
     },
     "meta/protocol.h": {
-      "sha256": "180fbadeeefcb9fcaa4efcc87c4f6601687dc60c5bd0bda0b14e6f859d81049e",
-      "lines": 188
+      "sha256": "29856d33f00d567cbd69bcc06661449aca658639d6f27cfe05231edff85b8085",
+      "lines": 191
     },
     "meta/tls_identity.h": {
       "sha256": "ba2975d7134a3a7dcb425468afb023337079cf32fff182218418a829ca2cb79c",
@@ -429,7 +435,7 @@
       "lines": 97
     },
     "net/framing.h": {
-      "sha256": "e2da660f6d09d08155eb489757033031be0b9452f6f3e6f1de1539a9c6f98f60",
+      "sha256": "a620850d92e79a7732d58c75a3cfa1445ccf4675beeba5eac1bba93c18627c03",
       "lines": 175
     },
     "net/hash_mailbox.h": {
@@ -473,19 +479,19 @@
       "lines": 352
     },
     "net/session.cpp": {
-      "sha256": "e461c33c50c432a3c0293378bb4201e0520d195acf756e999bf68e67f855c668",
-      "lines": 1320
+      "sha256": "042b6fcf755a1017f946b5bd4ebd9c740fa1cd0b33283efadcfff66c5fad2318",
+      "lines": 1345
     },
     "net/session.h": {
-      "sha256": "6673f507faa783a9817922fc9eedd6822ae33d1ea7ad44a0e5b7f36bee0d5688",
-      "lines": 302
+      "sha256": "575a27312e9fec574bf67e67a306bcf2726698d8d055da7e18f52a8737336423",
+      "lines": 306
     },
     "net/socket.cpp": {
       "sha256": "f0093d9fbdb0d897a6432ca0d72cd3b5f472a6bca570e6ae901c031a4cdbd595",
       "lines": 610
     },
     "net/socket.h": {
-      "sha256": "4e827473097497100033257ea4236faea87437e772facdbdbafbcfb58ce449e1",
+      "sha256": "7693a0b533d64c9be5ba7bf3b1ab38c35d343235b944c9a5c7b3b6b84050c6c2",
       "lines": 92
     },
     "net/stream_transport.h": {
@@ -497,8 +503,8 @@
       "lines": 29
     },
     "net/wss_client.cpp": {
-      "sha256": "d30bd115ad32656e7a8243c32e45c11d63b646ffadb07d709167fecddbb59acb",
-      "lines": 215
+      "sha256": "d4d7aa3f2f6cbf33b6072c97fdfb957432fa7a78cc85c951b288ae3e28152e7a",
+      "lines": 227
     },
     "platform/mouse_coordinates.h": {
       "sha256": "ec16aff9d73917c2891ea0e1344a29c7810d64d36cf58316d9c92049c8216cf3",
@@ -669,8 +675,8 @@
       "lines": 591
     },
     "python/tests/test_meta_db_smoke.py": {
-      "sha256": "7d3330ec2a684cf874c2ed40f8d2bbfbc8b42639a8d3c4d4b52ae1a4bf3cf505",
-      "lines": 837
+      "sha256": "970e3ab0887455f097d91e8bcdb3c39ca001cda3e91806778a72994b15eaa00c",
+      "lines": 861
     },
     "python/tests/test_observation_parity.py": {
       "sha256": "0faf191182cb1477de021f8be05b4e272fcd477808e8523a8889a5e95346d750",
@@ -713,8 +719,8 @@
       "lines": 190
     },
     "python/tests/test_secure_admission.py": {
-      "sha256": "392441f88a50ff8ecbe48616e104b83056c71527652bf0447e696d962d517fb2",
-      "lines": 518
+      "sha256": "b4ad47383aaf90282a22c13fcc090389ed0efc5de36e410c8c822a9fedc20883",
+      "lines": 521
     },
     "python/tests/test_training_scripts_static.py": {
       "sha256": "dd9d3d562fbb302ec3850cc67adc7240f4e77a22da6e2d13bdcab7adbbb0f70a",
@@ -741,8 +747,8 @@
       "lines": 231
     },
     "python/tools/relay_shard_bench.py": {
-      "sha256": "37e858bc91671410b863e13e63216d4d4b3f64d77028cc26f3493338e627e149",
-      "lines": 923
+      "sha256": "8508969b0860e55c56398dd8082d3cb482d8658f6cc152c8de8eef3af1a2fadb",
+      "lines": 891
     },
     "python/train/colab_runtime.py": {
       "sha256": "e203c6d214dabce2c9d2c421a2121c743eb68dfadb82b3bd21371203cbd0d1fb",
@@ -769,8 +775,8 @@
       "lines": 470
     },
     "python/train/ppo_tetris.py": {
-      "sha256": "688d57d7737713509fadbf9ed4b686918246bb65aea17fe0db6bd09d82cee2c2",
-      "lines": 486
+      "sha256": "15454cd4db15f0724c251ec1a412916cf7c5f37f66f552685490a9f317fad347",
+      "lines": 487
     },
     "python/train/process_runner.py": {
       "sha256": "f890dfbec20a798ae216c9208e1bf3e202db9c0404b9b8fe7cffa41d8f3a51ea",
@@ -981,28 +987,28 @@
       "lines": 45
     },
     "server/ranked_game.h": {
-      "sha256": "61f8bc8b2c8ff6652570e9a0028410ddd9a5853a4c8679cfcfa1de7a46774a10",
+      "sha256": "4ca6a42603efeaf8aeb1cdb7f7b50755faf51271c287366f16418f23e070fde1",
       "lines": 128
     },
     "server/reactor_relay.cpp": {
-      "sha256": "1ba9c1844b7576afac9129c71b8e11d25a4aaee3eea5aed9bf368138c4ed4256",
-      "lines": 2713
+      "sha256": "ca491c05f67f6974fcefddd9cfe5807a4cea59ebbcd00c2944f90dcb7780b62e",
+      "lines": 2754
     },
     "server/relay.cpp": {
-      "sha256": "e31f0995ad613606c3acb3d9d3aee03632876ab490ca54a403f592f1c90f33cc",
-      "lines": 883
+      "sha256": "e7b21e04f28a8e7ee35ea8cec2469c0a2be41f281fa5d6f1b43658deb0030b11",
+      "lines": 885
     },
     "server/relay.h": {
       "sha256": "d3bde08aa354af4b46fe521c77bf660c6dc34fc2532dc38163c831a86bc78a9c",
       "lines": 52
     },
     "server/room.cpp": {
-      "sha256": "7112df8f8268d9ed1f3a6cfbdb11fd9d5e4210cb569cf9a89ea63fd7e7cad8e2",
-      "lines": 549
+      "sha256": "9639ba7401d625b2b2330caba2983f04fbd8acc73ecf603275bec63e215984f7",
+      "lines": 576
     },
     "server/room.h": {
-      "sha256": "ad67230355356f7c1a77048e0e48b42dfa69fb19909935ff71655db2e94ae61a",
-      "lines": 140
+      "sha256": "40e1a53da53a1aedd7b4802e5f6b3ff744d8c6accaaba2a0150606ca80a9c999",
+      "lines": 141
     },
     "server/room_code.cpp": {
       "sha256": "ec19d40f3a58358f7928911cb85b0db710cd45dc4be91e551ba7117c4cfa2b0a",
@@ -1025,8 +1031,8 @@
       "lines": 125
     },
     "server/wss_gateway.cpp": {
-      "sha256": "de5ffdda089793565b56c62cad858ebdf6934314ffa7baa900dfad403f2aeca6",
-      "lines": 207
+      "sha256": "b83daa4a6859b6c70c0025fb142b1c75e6f788f3078f2e2ad58e449be29ec2dc",
+      "lines": 257
     },
     "src/account_screen.cpp": {
       "sha256": "41591e075b3d6953c18fb27700a7843d9291e0d499bba80dc100f964a5a61050",
@@ -1045,11 +1051,11 @@
       "lines": 19
     },
     "src/game.cpp": {
-      "sha256": "6d7d82ceea14d805c6dfb078c4953e9137ab7602f2daa0340cd9f36b16661d6e",
+      "sha256": "f206c9ad542ffb1b57970d3a2c143f617c996ba71d79d5075aa870b6342f05ec",
       "lines": 232
     },
     "src/game.h": {
-      "sha256": "d2561e031c1f3a3de19598f99fe78a7881405bc4a56f619e2e6cc1698a996753",
+      "sha256": "43460d4777a0a76103c1b80afd686eae18f3147d6623ecaffe395580e05df151",
       "lines": 74
     },
     "src/gui.cpp": {
@@ -1065,8 +1071,8 @@
       "lines": 30
     },
     "src/main.cpp": {
-      "sha256": "b658138001515c8528836abd61b3d481344889c2fb6ba77bc6e05b288db4678f",
-      "lines": 3292
+      "sha256": "b3eab4f8bed681633378c12fa7546644604c45a06e503caa42421dc6b9f4a608",
+      "lines": 3236
     },
     "src/position.cpp": {
       "sha256": "6639db4a4217587ab65eeee0ea575fbc04c9f222ad3ecfd090e6ae319e2a8730",
@@ -1117,7 +1123,7 @@
       "lines": 45
     },
     "tests/game_wrapper_test.cpp": {
-      "sha256": "fab2a17f482ebb607b6605f74a3e4c28ffa956f08943f479ef7097436836bbe5",
+      "sha256": "a4c1e5c4db832c7b1ec75f41068a57f8bf92b28e08d011e44ab2fc53661aa5b8",
       "lines": 125
     },
     "tests/heuristic_dump.cpp": {
@@ -1137,8 +1143,8 @@
       "lines": 40
     },
     "tests/json_input_test.cpp": {
-      "sha256": "48e2caf6f631634949eef52aac2a48a3f5aa4532e16481bdf154f92e7ec13721",
-      "lines": 21
+      "sha256": "732d868ef88084332d88b76e30a944d4dc0350a9fdda7fa76d44d94417d8b006",
+      "lines": 24
     },
     "tests/learning/current_https.cpp": {
       "sha256": "e2a8758c12524318022aced88483e079b2b1681bdef08e8c599066726e56a39b",
@@ -1181,8 +1187,8 @@
       "lines": 44
     },
     "tests/ranked_game_test.cpp": {
-      "sha256": "773c22b818547207c2ff5839540659febf21377d38cf342bb301bfe43078263b",
-      "lines": 178
+      "sha256": "c260e64689cd5d1a90fa4c5dd0a9c0032d639d3766f53add0bf28aff3b673173",
+      "lines": 181
     },
     "tests/reactor_test.cpp": {
       "sha256": "fd27f7430bef6ffd3ba4c4d7145aca61ea6cf04cefa78733f6731ce562c91b39",
@@ -1237,8 +1243,8 @@
       "lines": 43
     },
     "web/ranking/index.html": {
-      "sha256": "d0b8ea351d7c37f1d0ee340a779be7097d81532d8697c34ae80ddbd5df58d628",
-      "lines": 157
+      "sha256": "b1fcc0c7924ae6e7e361a06586ff9ee568457582d61225ee62775055f896f4af",
+      "lines": 162
     }
   },
   "note": "All Part 0–18 text is preserved as reference. Authored lessons are tracked separately."

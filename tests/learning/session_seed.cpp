@@ -21,6 +21,7 @@ int main(int argc,char** argv) {
   auto config=s.params();CHECK(config.seed==77 && config.role==net::Role::Peer && s.isReady());
   s.SendHash(1200,0);CHECK(barrier(s,1800));config=s.params();
   CHECK(config.seed==77 && config.role==net::Role::Peer && config.start_tick==120 && config.input_delay==2 && s.isReady());
+  s.SendGameOverChoice(net::GameOverChoice::Restart);
   s.SendHash(2400,0);
   // A valid subsequent SEED remains supported for practice rematches.
   CHECK(barrier(s,3000));CHECK(s.params().seed==79 && s.params().role==net::Role::Peer);

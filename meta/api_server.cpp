@@ -1,3 +1,4 @@
+#include "../core/ip_bucket.h"
 #include "api_server.h"
 #include "protocol.h"
 #include "bot_challenges.h"
@@ -112,16 +113,14 @@ bool valid_match_uuid(const std::string& s)
 // CF-Connecting-IP is intentionally ignored: ordinary proxies may pass it through.
 std::string rate_limit_key(const httplib::Request& req, bool trust_proxy)
 {
-    const bool local = req.remote_addr == "127.0.0.1" || req.remote_addr == "::1";
-    if (trust_proxy && local) {
-        std::string ip = req.get_header_value("X-Forwarded-For");
-        const auto comma = ip.rfind(',');
-        if (comma != std::string::npos) ip.erase(0, comma + 1);
-        const auto b = ip.find_first_not_of(" \t");
-        const auto e = ip.find_last_not_of(" \t");
-        if (b != std::string::npos && e - b < 64) return ip.substr(b, e - b + 1);
+    // httplib stores fields in an unordered_multimap. Duplicate fields have
+    // no portable wire order, so require a single proxy-generated field.
+    if (trust_proxy && core::is_loopback(req.remote_addr) &&
+        req.get_header_value_count("X-Forwarded-For") == 1) {
+        auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
+        if (!ip.empty()) return core::ip_bucket_from_text(ip);
     }
-    return req.remote_addr;
+    return core::ip_bucket_from_text(req.remote_addr);
 }
 
 // A bounded table and capped counters in a fixed-duration window anchored at
@@ -151,14 +150,11 @@ public:
     }
 };
 
-// CORS + content-type 을 한 번에 세팅.
+// JSON 응답은 기본적으로 교차 출처 읽기를 허용하지 않는다.
 void set_json(httplib::Response& res, int status, const std::string& body)
 {
     res.status = status;
     res.set_header("Cache-Control", "no-store");
-    res.set_header("Access-Control-Allow-Origin",  "*");
-    res.set_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.set_header("Access-Control-Allow-Headers", "Content-Type, X-Relay-Secret");
     res.set_content(body, "application/json");
 }
 
@@ -180,7 +176,7 @@ bool ApiServer::listen(const std::string& host, int port)
     svr.set_payload_max_length(64 * 1024);
 
     std::mutex budget_mu;
-    RequestBudget requests, guests, botStarts, gameStarts, accountChanges;
+    RequestBudget relayRequests, publicRequests, guests, botStarts, gameStarts, accountChanges;
     GameTickets gameTickets;
     // Guests create durable rows: give them a separate, much smaller budget.
     svr.set_pre_routing_handler(
@@ -192,7 +188,7 @@ bool ApiServer::listen(const std::string& host, int port)
             const std::string ip = rate_limit_key(req, trust_loopback_proxy_);
             std::lock_guard<std::mutex> lk(budget_mu);
             int retry = 1;
-            bool allowed = requests.allow((trustedRelay ? "relay:" : "public:") + ip,
+            bool allowed = (trustedRelay ? relayRequests : publicRequests).allow(ip,
                                           now, trustedRelay ? 512 : 60, 1);
             if (allowed && req.method == "POST" && req.path == "/v1/guest") {
                 allowed = guests.allow(ip, now, 10, 60);
@@ -247,18 +243,10 @@ bool ApiServer::listen(const std::string& host, int port)
         set_json(res,200,proto::auth_response(current->id,current->username,current->elo,current->bp,current->xp,current->selected_icon_id));
     });
 
-    // ------- CORS preflight (브라우저 정적 페이지용) ------------------------
-    svr.Options(R"(/v1/.*)",
-        [](const httplib::Request&, httplib::Response& res) {
-            res.status = 204;
-            res.set_header("Access-Control-Allow-Origin",  "*");
-            res.set_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-            res.set_header("Access-Control-Allow-Headers", "Content-Type, X-Relay-Secret");
-        });
-
     // ------- GET /healthz ---------------------------------------------------
     svr.Get("/healthz",
         [](const httplib::Request&, httplib::Response& res) {
+            res.set_header("Access-Control-Allow-Origin", "*");
             set_json(res, 200, "{\"ok\":true}");
         });
 
@@ -508,6 +496,7 @@ bool ApiServer::listen(const std::string& host, int port)
                 out.push_back({ r.player_id, r.username, r.elo, r.wins,
                                 r.losses, r.xp });
             }
+            res.set_header("Access-Control-Allow-Origin", "*");
             set_json(res, 200, proto::leaderboard_response(out));
         });
 

@@ -33,15 +33,15 @@ enum class Stage{Room,Lobby,Forward,Dead};
 struct Room;struct Channel;
 struct Conn{
  net::Socket sock;int fd=0;uint32_t id=0;Stage stage=Stage::Room;
- bool is_host=false,is_a=false,ready=false;Room*room=nullptr;Channel*ch=nullptr;
+ bool drain_then_close=false,is_host=false,is_a=false,ready=false;Room*room=nullptr;Channel*ch=nullptr;
  std::string ip="test",join_code="ABCDE",icon="default";int player_id=0;
  std::vector<uint8_t>rx,tx;
  std::shared_ptr<int>handshake_slot,session_slot,lease;
  std::shared_ptr<std::atomic<bool>>auth_cancel;
 };
 struct Room{std::string code;Conn*host=nullptr;Conn*guest=nullptr;};
-struct Channel{Conn*a=nullptr,*b=nullptr;int disconnect_side=0;bool finalize_inflight=false,close_survivor_pending=false;uint64_t seed=1;std::string match_uuid="match";};
-struct RoomGuessBudget{static bool charge(const std::string&,TimePoint){return true;}};
+struct Channel{Conn*a=nullptr,*b=nullptr;int disconnect_side=0;bool delivering_result=false,finalize_inflight=false,close_survivor_pending=false;uint64_t seed=1;std::string match_uuid="match";};
+struct RoomGuessBudget{static bool allowed(const std::string&,TimePoint){return true;}static bool charge(const std::string&,TimePoint){return true;}};
 struct Reactor{void remove(int){}};
 struct Timers{
  std::unordered_map<Conn*,TimePoint> live;

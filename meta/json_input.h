@@ -46,6 +46,13 @@ inline std::string string(const std::string &body, const char *key) {
     const auto it = parsed->find(key);
     return it != parsed->end() && it->is_string() ? it->get<std::string>() : "";
 }
+inline std::optional<uint64_t> unsigned_integer(const std::string &body, const char *key) {
+    const auto parsed = object(body);
+    if (!parsed) return std::nullopt;
+    const auto it = parsed->find(key);
+    if (it == parsed->end() || !it->is_number_unsigned()) return std::nullopt;
+    return it->get<uint64_t>();
+}
 inline std::optional<int64_t> integer(const std::string &body, const char *key) {
     const auto parsed = object(body);
     if (!parsed)

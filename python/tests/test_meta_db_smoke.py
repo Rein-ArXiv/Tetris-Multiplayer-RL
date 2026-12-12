@@ -835,3 +835,27 @@ def test_unicode_database_path_survives_restart(tmp_path):
                 status, profile = _post(base + "/v1/auth/verify", {"token": identity["token"]})
                 assert status == 200 and profile["player_id"] == identity["player_id"]
             assert database.is_file(), "SQLite did not open the exact requested path"
+
+
+@pytest.mark.parametrize("meta_server", [True], indirect=True)
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_trusted_proxy_ipv6_prefix_and_ambiguous_headers(meta_server, duplicate):
+    import http.client
+    from urllib.parse import urlsplit
+
+    for i in range(1, 13):
+        conn = http.client.HTTPConnection(urlsplit(meta_server).netloc, timeout=5)
+        try:
+            conn.putrequest("POST", "/v1/guest")
+            conn.putheader("Content-Type", "application/json")
+            conn.putheader("Content-Length", "2")
+            if duplicate and i <= 11:
+                conn.putheader("X-Forwarded-For", f"192.0.2.{i}")
+            prefix = 1 if i <= 11 else 2
+            conn.putheader("X-Forwarded-For", f"2001:db8:{prefix}::{i}")
+            conn.endheaders(b"{}")
+            response = conn.getresponse()
+            response.read()
+            assert response.status == (429 if i == 11 else 200)
+        finally:
+            conn.close()

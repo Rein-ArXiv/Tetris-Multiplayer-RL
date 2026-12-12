@@ -12,7 +12,7 @@ Group=tetris
 WorkingDirectory=/opt/tetris
 # Replace certificate paths and the exact browser origin before enabling.
 # Native clients omit Origin and still require a game ticket at the relay.
-ExecStart=/opt/tetris/tetris_wss_gateway --port 8443 --backend-port 7777 --cert /etc/tetris/tls/fullchain.pem --key /etc/tetris/tls/privkey.pem --origin https://game.example.com
+ExecStart=/opt/tetris/tetris_wss_gateway --port 8443 --forward-client-ip --backend-port 7777 --cert /etc/tetris/tls/fullchain.pem --key /etc/tetris/tls/privkey.pem --origin https://game.example.com
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

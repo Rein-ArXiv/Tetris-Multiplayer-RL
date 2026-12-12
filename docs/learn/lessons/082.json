@@ -216,12 +216,12 @@
       }
     },
     {
-      "title": "참조 횟수와 초기화 성공은 서로 다르다",
-      "body": "실제 Game은 audio_init을 호출했다는 사실을 audioInitCalled로 기록합니다. 소리가 준비됐다는 사실과 다른 상태입니다. 이 API에서는 성공 여부와 관계없이 각 init 호출을 shutdown 한 번과 짝지어야 합니다.\n\n첫 Game의 초기화가 실패해도 백엔드는 그 요청의 장치 참조 횟수를 갖습니다. 두 번째 Game이 같은 수명에 들어오면 새 장치를 열기보다 현재 실패 상태를 공유합니다. 두 Game이 모두 shutdown해야 그 초기화 수명이 끝나고 이후 새 init이 실제 준비를 다시 시도할 수 있습니다.\n\nCOM의 성공 횟수는 또 다른 층입니다. COM 초기화 자체가 실패했다면 이번 CoUninitialize 의무는 없지만, 호출자가 audio_init에 대응할 audio_shutdown 의무는 남을 수 있습니다. 서로 다른 계층의 카운트를 한 bool로 합치면 누수나 남의 초기화 횟수를 해제하는 오류가 생깁니다.",
+      "title": "초기화에 성공한 호출만 장치 참조를 얻는다",
+      "body": "Game은 audio_init의 반환값을 audioAcquired에 기록합니다. 실패하면 참조 수가 그대로이므로 다음 인스턴스가 즉시 재시도할 수 있습니다. 소멸자는 장치 참조를 얻은 경우에만 audio_shutdown을 호출합니다.\n\nCOM 초기화는 별도로 관리합니다. 이번 호출에서 COM 참조를 얻었으면 장치 생성이 실패해도 그 참조를 반납해야 합니다.",
       "codes": [
         {
-          "label": "같은 false 뒤에도 서로 다른 정리 의무",
-          "text": "Game A: audio_init 호출 → 장치 준비 실패 → 장치 참조1\nGame B: audio_init 호출 → 같은 실패 상태 공유 → 장치 참조2\nGame B: audio_shutdown → 장치 참조1\nGame A: audio_shutdown → 장치 참조0, 수명 종료\n다음 init: 새 준비 시도\n\nCOM: 이번 CoInitializeEx 성공 여부에 따라 별도 해제 의무",
+          "label": "실패 후 재시도와 장치 수명",
+          "text": "Game A 초기화 실패 → 참조 수 0\nGame B 초기화 성공 → 참조 수 1\nGame A 소멸 → 참조 수 1\nGame B 소멸 → 참조 수 0, 장치 종료",
           "language": "text"
         }
       ],

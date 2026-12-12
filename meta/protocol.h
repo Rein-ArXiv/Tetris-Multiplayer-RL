@@ -179,6 +179,9 @@ inline std::string leaderboard_response(const std::vector<LeaderRow>& rows)
 inline std::string find_string(const std::string& body, const char* key) {
     return json_input::string(body, key);
 }
+inline std::optional<uint64_t> find_uint64(const std::string& body, const char* key) {
+    return json_input::unsigned_integer(body, key);
+}
 inline std::optional<int64_t> find_int(const std::string& body, const char* key) {
     return json_input::integer(body, key);
 }

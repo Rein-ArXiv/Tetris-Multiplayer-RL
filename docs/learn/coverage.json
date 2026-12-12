@@ -4030,7 +4030,7 @@
       "title": "2. `Game`은 SimGame과 화면 사이의 어댑터다",
       "startLine": 71,
       "endLine": 318,
-      "sha256": "e38466d9268d04874efa29cfa219df1355e13ecac939d0db609e4cf736fd0018",
+      "sha256": "5977334554f0841be8e5fabbc73a5475450c4bf0e0fb1cc4c645965e08d38343",
       "candidateUnits": [
         "unit-025",
         "unit-026",
@@ -4086,7 +4086,7 @@
         "lesson-44",
         "lesson-54"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 26차시에서 Grid→사각형의 읽기 전용 표현 경계·행열 배치·팔레트 분리·CPU/GPU 스냅샷 연결. 원문 include/link 및 객체 재생성 범위 단정 교정. 오디오 소유권·전체 Game API는 후속.; 39차시 현재 발췌 대조: 종료 시 고스트 표시 생략 또는 sim_score/sim_ghost 테스트 타깃 추가 반영.; 41차시: 하드 드롭 연결과 고정/입력 소비 경계·두 표현 소비자 플래그의 순서 및 coalescing. 전체 오디오/연출/모드와 가비지 본문은 후속.;44차시 수집/시간/규칙/표현 책임·0/N틱·최종상태/사건값·실제래퍼의오디오소비·표시지연을재구성.모든모드/오디오/장치/연출통합은후속. 54차시에서 값 어댑터·명령/조회·표현 뷰와 참조 별칭·장치 핸들 소유자의 복사 금지를 대조했다. 오디오 장치 구현과 모든 Game API 대응은 후속 범위다.; 79차시 작업에서 공통 사건 소비 함수 발췌와 호출 위치를 검토·동기화했다. 해당 절 전체 대응 범위는 확대하지 않는다."
     },
     {
@@ -4420,7 +4420,7 @@
       "title": "8. `AppMode` — 하나의 루프, 여러 화면",
       "startLine": 851,
       "endLine": 911,
-      "sha256": "fb2cf0c89e3bc75718bf80f74006c301266dd84b5fefe0cdb66b825096505284",
+      "sha256": "8698ef5517fbe70afd694f8c7bae0f8804b1b20e99944073836a4ba1cbee7f08",
       "candidateUnits": [
         "unit-025",
         "unit-026",
@@ -4473,7 +4473,7 @@
       "lessons": [
         "lesson-55"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 55차시에서 화면 전이표·게임 소유·전환 프레임·재시작 시간/입력/연출·캐시를 재구성했다. 실제 Single 진입/재시작 함수와 held 정책을 대조했다. 봇 보상·온라인 종료 협상 전체는 후속 범위다."
     },
     {
@@ -4674,7 +4674,7 @@
       "title": "12. main() 진입부와 전체 프레임 흐름",
       "startLine": 1143,
       "endLine": 1282,
-      "sha256": "fd17cafdfbd7e6a1e4f312e098ae67b07094903ecab556accb90a71f5e492c6c",
+      "sha256": "11374e16b0a42ad19f4c7cc571a8cd22e35e5a0b286a5a5b29a0b79532cf0b5a",
       "candidateUnits": [
         "unit-025",
         "unit-026",
@@ -4729,7 +4729,7 @@
         "lesson-44",
         "lesson-54"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 26차시에서 프레임 시작 clear→그룹 제출→present 순서와 정점 누적/배치 제출 차이를 연결. 고정 틱·모드별 전체 루프는 후속.;44차시 수집/시간/규칙/표현 책임·0/N틱·최종상태/사건값·실제래퍼의오디오소비·표시지연을재구성.모든모드/오디오/장치/연출통합은후속. 54차시에서 main의 어댑터 연결과 정상 종료의 세션/게임→렌더러/플랫폼/네트워크 정리 순서를 대조했다. 모든 모드와 예외·조기 종료 경로의 검증을 뜻하지 않는다."
     },
     {
@@ -5089,15 +5089,57 @@
       "path": "docs/blog/part4-game-wrapper-and-loop.md",
       "title": "부록 C. 인게임 나가기 모달",
       "startLine": 2066,
-      "endLine": 2262,
-      "sha256": "31f0a2f339fef609d996449e437df43bf86c1dd74a4dc09737b20ab4294c31fc",
+      "endLine": 2265,
+      "sha256": "7204ffaedfa08fc4284d366421535dd2eeafa943f9d41705e1ed445dc01a26ad",
       "candidateUnits": [
-        "unit-055",
-        "unit-068",
+        "unit-025",
+        "unit-026",
+        "unit-027",
+        "unit-028",
+        "unit-029",
+        "unit-030",
+        "unit-031",
+        "unit-032",
+        "unit-033",
+        "unit-034",
+        "unit-035",
+        "unit-036",
+        "unit-037",
+        "unit-038",
+        "unit-039",
+        "unit-040",
+        "unit-041",
+        "unit-042",
+        "unit-043",
+        "unit-044",
+        "unit-045",
+        "unit-046",
+        "unit-047",
+        "unit-048",
+        "unit-052",
+        "unit-053",
         "unit-054",
-        "unit-069"
+        "unit-055",
+        "unit-056",
+        "unit-057",
+        "unit-058",
+        "unit-059",
+        "unit-060",
+        "unit-061",
+        "unit-062",
+        "unit-063",
+        "unit-064",
+        "unit-065",
+        "unit-066",
+        "unit-067",
+        "unit-068",
+        "unit-069",
+        "unit-070",
+        "unit-071",
+        "unit-072",
+        "unit-073"
       ],
-      "routingState": "draft",
+      "routingState": "needs-review",
       "lessons": [],
       "state": "unassigned",
       "note": "후보 차시만 존재하며 내용 대응은 아직 검토하지 않음"
@@ -5107,8 +5149,8 @@
       "part": 4,
       "path": "docs/blog/part4-game-wrapper-and-loop.md",
       "title": "부록 D. 메뉴 마우스 연동 (키보드 병행)",
-      "startLine": 2263,
-      "endLine": 2504,
+      "startLine": 2266,
+      "endLine": 2507,
       "sha256": "24aba0a424f552cac3cd0cef5f90bc2c9e07c6a4f1b2ef219fdbbbc843567543",
       "candidateUnits": [
         "unit-025",
@@ -5168,8 +5210,8 @@
       "part": 4,
       "path": "docs/blog/part4-game-wrapper-and-loop.md",
       "title": "이 장에서 완성된 것",
-      "startLine": 2505,
-      "endLine": 2518,
+      "startLine": 2508,
+      "endLine": 2521,
       "sha256": "61ebf7ea2a9e8a356587a53429a532b9cb35e6a94d0af2fb1ee22ce12f5a551c",
       "candidateUnits": [
         "unit-044",
@@ -5187,8 +5229,8 @@
       "part": 4,
       "path": "docs/blog/part4-game-wrapper-and-loop.md",
       "title": "수동 테스트",
-      "startLine": 2519,
-      "endLine": 2565,
+      "startLine": 2522,
+      "endLine": 2568,
       "sha256": "668dc0e1ef940fd7ecfc89c717a4e54d4e883195fc083d8e8d3c731aebefd490",
       "candidateUnits": [
         "unit-025",
@@ -5318,7 +5360,7 @@
       "title": "1. XAudio2 아키텍처 개요",
       "startLine": 95,
       "endLine": 306,
-      "sha256": "8eed57e0f6825c9a6f6555d89e9dc2bbdcfc4b1b41185e1bb55e1000f3924387",
+      "sha256": "c23b89e798f77b2a6130eacc60e9e6f3858025b44c29739621548808abfc4a3a",
       "candidateUnits": [
         "unit-074",
         "unit-075",
@@ -5337,7 +5379,7 @@
         "lesson-81",
         "lesson-82"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 76차시: 장치/보이스/버퍼 수명과 초기화 실패에서 획득 자원 정리를 연결. XAudio2 전체 그래프 구현은 후속.; 78집필검토: 렌더링과오디오가완전히같다는단정을책임분해비교와실제int32누산경로로교정. 기존76부분대응범위유지.; 80차시에서 풀 시작 순서·공유 PCM의 대여 종료·SDL 완료 경계·Windows 선점/실패 정리를 대조했다. 원문 전체 대응 범위는 확대하지 않는다.; 81차시: COM의 호출 스레드와 S_OK/S_FALSE 해제 의무, 현대 XAudio2 생성과 보이스 그래프를 재구성.; 82차시: 공유 init 수명에서 실패 통지 플래그를 리셋하는 위치와 COM/장치 의무 구별."
     },
     {
@@ -5404,8 +5446,8 @@
       "path": "docs/blog/part5-audio.md",
       "title": "4. 이벤트 플래그 패턴 — 시뮬레이션과 오디오의 분리",
       "startLine": 707,
-      "endLine": 931,
-      "sha256": "af2e9b441fb35e9ae4138a21c1307caa8402a7ad09e3c9bc94d076fc7af0bd57",
+      "endLine": 930,
+      "sha256": "77a83bcfbcd9c68e5e638ff371fb2b074677579d1d25c3ef7c073fb89258d4e7",
       "candidateUnits": [
         "unit-074",
         "unit-075",
@@ -5421,7 +5463,7 @@
       "lessons": [
         "lesson-79"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "사건과 상태·bool 병합·다중 소비자·틱별 결과와 소비 위치·장치 실패 독립성을 재구성. 실제 ConsumeSoundEvents와 대조. 원문의 모든 규칙 함수 전체 구현 해설은 범위 밖이다."
     },
     {
@@ -5429,9 +5471,9 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "5. 두 단계 참조 카운팅 — 장치와 BGM",
-      "startLine": 932,
-      "endLine": 1152,
-      "sha256": "e271e2b43e0568bb6fd4882f6d53e08047614f10a4c302c63b67918269e0583f",
+      "startLine": 931,
+      "endLine": 1151,
+      "sha256": "07751a347989d841b75bc58367ecf1e25d1b1623444d12cc7b756818db516d6a",
       "candidateUnits": [
         "unit-074",
         "unit-075",
@@ -5451,7 +5493,7 @@
         "lesson-74",
         "lesson-75"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 76차시: 초기화 시도 참조와 실제 SDL 소유 참조 구별, Game 중첩 수명과 PCM 재사용/재생 위치 독립을 설명.; 81차시: root 공유 init 횟수와 스레드 COM 횟수를 별도로 검사; 전체 BGM 공유 카운트는 기존 부분 대응 유지.; 82차시: 실패한 audio_init도 shutdown과 짝짓는 실제 Game/장치 참조 횟수 검사. 2026-10-05: 소리 단원74–82 최종대조.74의 후단API길이검사와 공통MP3앞단예산을 구별하고76에서 장치참조수와 공유음악사용자 영수증/마지막해제를 보완. 재생요청과 실제소리·전체메모리상한은 구별하며 미확인다른절범위는 유지."
     },
     {
@@ -5459,8 +5501,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "6. 스트리밍 대 전체 디코드",
-      "startLine": 1153,
-      "endLine": 1197,
+      "startLine": 1152,
+      "endLine": 1196,
       "sha256": "0b9ca51ec6d2531091e98a9b618e8da16a3c0e023f4dcab07c1802374f242f76",
       "candidateUnits": [
         "unit-074",
@@ -5485,8 +5527,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "7. Source Voice 풀 크기 선정 (8)",
-      "startLine": 1198,
-      "endLine": 1273,
+      "startLine": 1197,
+      "endLine": 1272,
       "sha256": "d9ddf5bb1157853fe0f8e899eb9b20f599286d59c718de9ffebe3716299a85b8",
       "candidateUnits": [
         "unit-074",
@@ -5512,9 +5554,9 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "8. SDL 오디오 백엔드 (`audio/sdl_audio.cpp`)",
-      "startLine": 1274,
-      "endLine": 1807,
-      "sha256": "aead023b0f2b1d0dc93c8eba6c881a09191bc843cb32d87a0f5ce18b3d167b1c",
+      "startLine": 1273,
+      "endLine": 1804,
+      "sha256": "26b7683f202ede88b0211e44ac41a680643355df311f42bf6b9a0dc1ce8f8c91",
       "candidateUnits": [
         "unit-074",
         "unit-075",
@@ -5536,7 +5578,7 @@
         "lesson-80",
         "lesson-81"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "SoundData/Voice.pos단위·로드크기/API길이·변환결과검사를대조. 모노복제의무조건청감+3dB설명교정. 장치·콜백·락·믹서·풀전체집필은후속. 75차시에서 공통MP3모듈·빌린입력/소유PCM·증분읽기·별도예산·RAII·부분손상정책과빌드연결을대조했다. 장치/보이스/실시간콜백/전체믹서대응은후속.; 76차시: SDL Player 주소 안정성·콜백 배타적 접근·자원 획득 실패·종료 순서 연결. 전체 믹싱/변환은 부분 대응 유지.; 77차시: 콜백바이트/프레임과버퍼기간·공급시간구성·숨은할당·소유권교환후잠금밖해제·회귀검사범위. 전체믹싱/실시간보장으로확대하지않음.; 78차시: 게인·보이스별절삭·int32누산범위·최종클램프·고정블록과실제콜백연결,AudioStream변환vs장치공급역할교정. 전체백엔드완료는아님.; 80차시에서 풀 시작 순서·공유 PCM의 대여 종료·SDL 완료 경계·Windows 선점/실패 정리를 대조했다. 원문 전체 대응 범위는 확대하지 않는다.; 81차시: SDL 잠금 책임과 OS 그래프 완료 경계를 구별하고 런타임 의존성0/exe단독 배포 단정을 교정."
     },
     {
@@ -5544,8 +5586,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "9. 설정 토글과 볼륨",
-      "startLine": 1808,
-      "endLine": 1953,
+      "startLine": 1805,
+      "endLine": 1950,
       "sha256": "114eb8616e935e94307b0c1bde33a6228e2ef5b9525b443c1bd18dcad4ec080a",
       "candidateUnits": [
         "unit-074",
@@ -5571,9 +5613,9 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "10. 비치명적 에러 처리와 실패 모드",
-      "startLine": 1954,
-      "endLine": 2044,
-      "sha256": "b1c7ea7df89af5ad4645ec72beb8e17c9df0ff3d050d289a987f2adf6c6ee4bc",
+      "startLine": 1951,
+      "endLine": 2041,
+      "sha256": "af1d217607f452a07f81854a2f2254a4c754873d428ec545ab931706a571491c",
       "candidateUnits": [
         "unit-074",
         "unit-075",
@@ -5591,7 +5633,7 @@
         "lesson-81",
         "lesson-82"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 75차시에서 공통MP3모듈·빌린입력/소유PCM·증분읽기·별도예산·RAII·부분손상정책과빌드연결을대조했다. 장치/보이스/실시간콜백/전체믹서대응은후속.; 79차시 작업에서 공통 사건 소비 함수 발췌와 호출 위치를 검토·동기화했다. 해당 절 전체 대응 범위는 확대하지 않는다.; 81차시: BGM 실패 정리·COM 모델 충돌·로더 단계 실패가 API 가드 이전일 수 있음을 교정.; 82차시: 선택 기능 실패/내부 불변식/로더 실패 구별, 상태 기계·예외 경계·실패 주입·반복 진단 상한, 오래된 로그/자동복구/콘솔 단정 교정. 167 준비: 현재 게임의 자산 선행 의존성과 작업 디렉터리 설명을 동기화했다. 중간 체크포인트와 구분하고 기존 partial 범위를 유지한다."
     },
     {
@@ -5599,8 +5641,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "11. 빌드 시스템",
-      "startLine": 2045,
-      "endLine": 2274,
+      "startLine": 2042,
+      "endLine": 2271,
       "sha256": "ec0141538009b08ab12ccacfafa2d7ae435c912e12f80ade2ba647badba4b6dc",
       "candidateUnits": [
         "unit-074",
@@ -5626,8 +5668,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "12. 전체 흐름 요약",
-      "startLine": 2275,
-      "endLine": 2357,
+      "startLine": 2272,
+      "endLine": 2354,
       "sha256": "3e2998b35ac5147531df9b82d63517c89cb8239d6aeb5f305409334876e70d7e",
       "candidateUnits": [
         "unit-074",
@@ -5652,9 +5694,9 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "13. 오류와 함정",
-      "startLine": 2358,
-      "endLine": 2530,
-      "sha256": "211f933b482e9b1cc8c3bf7ac37c4042121ba86fc82dfb6858e5352408c50526",
+      "startLine": 2355,
+      "endLine": 2526,
+      "sha256": "e9aa9ff1c87850b6c6977ecf113794a9cf458888ebe4f316a9599fec5626fe9a",
       "candidateUnits": [
         "unit-074",
         "unit-075",
@@ -5671,7 +5713,7 @@
         "lesson-76",
         "lesson-77"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 76차시: PCM 비소유 참조와 읽기 종료 후 해제, 제한 시간 폴링과 DestroyVoice 종료 경계 비교. 다른 오류 항목은 후속.; 77차시: 콜백바이트/프레임과버퍼기간·공급시간구성·숨은할당·소유권교환후잠금밖해제·회귀검사범위. 전체믹싱/실시간보장으로확대하지않음."
     },
     {
@@ -5679,8 +5721,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "정리",
-      "startLine": 2531,
-      "endLine": 2549,
+      "startLine": 2527,
+      "endLine": 2545,
       "sha256": "efd2f94b7c2911d85e0ad1767f1106aeab1f4f1df2c773e78a8ee1f9c962c041",
       "candidateUnits": [
         "unit-074",
@@ -5703,8 +5745,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "이 장에서 완성된 것",
-      "startLine": 2550,
-      "endLine": 2561,
+      "startLine": 2546,
+      "endLine": 2557,
       "sha256": "8f45379967e34e8b13d10134c0011f35ffdaaf9cb0eaf5db3ad5689daf448651",
       "candidateUnits": [
         "unit-074",
@@ -5727,8 +5769,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "수동 테스트",
-      "startLine": 2562,
-      "endLine": 2607,
+      "startLine": 2558,
+      "endLine": 2603,
       "sha256": "23b59ae0798847bdac22be08dad7940e5352e5ae508b94144d047790c10ad329",
       "candidateUnits": [
         "unit-074",
@@ -5751,8 +5793,8 @@
       "part": 5,
       "path": "docs/blog/part5-audio.md",
       "title": "참고 자료",
-      "startLine": 2608,
-      "endLine": 2627,
+      "startLine": 2604,
+      "endLine": 2623,
       "sha256": "a82e2aac52d442218d507402ee8f32a591c271818aa2595961e7656fea9cc4bd",
       "candidateUnits": [
         "unit-074",
@@ -5931,8 +5973,8 @@
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "4. 세션 라이프사이클",
       "startLine": 917,
-      "endLine": 1256,
-      "sha256": "bdf7e05bf90802943f7725534432ac82b4cdc68fe56160e0c42a038db4f948a9",
+      "endLine": 1267,
+      "sha256": "fcc44f97987c4b83d1ef8b37ae968c68b2e9a9d101402b51cc4df0eae09ff85c",
       "candidateUnits": [
         "unit-044",
         "unit-045",
@@ -5968,7 +6010,7 @@
         "lesson-97",
         "lesson-172"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 88에서 연결/준비 상태 구분·소켓/파서 소유·양방향 종료·시작 가드·join과 재시작을 재구성. SEED 전체 협상과 경기 수명은 후속 범위. 89에서 시드/카운트다운/입력지연·로컬역할과수신자배정·connected/ready·HELLO/OFFER/ACK와현재엔진의차이를대조. 모든협상권한/경기동기화구현완료는아님. 92에서 역할 순서 해시 결합으로 변경된 문구/예시를 대조 갱신. 이 절의 전체 구현 완료를 뜻하지 않음.; 95: Close와 시작 경로의 pendingSendBytes 초기화를 대조. join 뒤 초기화 및 활성 전송 예산 유지 설명을 추가. 전체 협상 수명은 기존 미대응 범위 유지.; 97: Session 시작/Close의 비교 창 clear와 현재 발췌를 대조. round-id 없는 재유입 경계는 남음.; 172: Session listener 설정 실패시 수명정리/기동중단 현재발췌 교정. 다른 소절 전체의 대응 완료로 확대하지 않음."
     },
     {
@@ -5976,9 +6018,9 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "5. Lockstep 동기화",
-      "startLine": 1257,
-      "endLine": 1375,
-      "sha256": "3d667134a45879fbda4fca7c418c13305ea793974f1f6013dfd0058689d1b21e",
+      "startLine": 1268,
+      "endLine": 1391,
+      "sha256": "b19188828e5b7022ca2bf09bc5f7fcc1e94192171f50c4ae4c8e43e975be138e",
       "candidateUnits": [
         "unit-044",
         "unit-045",
@@ -6011,7 +6053,7 @@
         "lesson-91",
         "lesson-96"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 90에서 입력 존재/중립0·미래 틱 구멍·역할별 순차 적용을 재구성하고 현재 소비 경로와 대조했다. 지연 정책·전체 엔진 통합은 부분 대응. 91에서 min(local-D,remote) 정책으로 로컬 생성 시계에 지연을 적용하고 수치/발췌를 갱신. 두 입력의 정확한 존재 검사는 유지.; 96: SendInput connected/ready/quit 가드와 main의 ready 조건 및 현재 발췌 대조. 생산과 수신 보관 조건·round와tick의 분리를 재구성. 기존 전체 동기화/워커 중립 생성 경계는 미완료."
     },
     {
@@ -6019,9 +6061,9 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "6. 스레드 모델",
-      "startLine": 1376,
-      "endLine": 1675,
-      "sha256": "1fca6fdac6d7dc256ffd08526b854759e64411f46b0bea4187c9631dc450df7d",
+      "startLine": 1392,
+      "endLine": 1694,
+      "sha256": "6b862fdd3a22c79ee9ef667ed2f38148f873b1f2db722ef829924db47c2d5aef",
       "candidateUnits": [
         "unit-044",
         "unit-045",
@@ -6055,7 +6097,7 @@
         "lesson-95",
         "lesson-97"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 93: 값 소유 큐·mutex 가시성·워커 수명·종료 인계 대조. 큐 분리의 검증 한계, main 동기 송신 대기, 핸드셰이크와 connect 시간 경계, join 설명 교정. 전체 로비·취소 경로 재구성은 후속 범위.; 94: 실제 요청 창·길이/ready/미소비/나이 검사·main/I/O 관찰 범위·grace와 원인 단정 한계 대조. 16ms의 고정60Hz 설명과 코드 발췌 갱신. 전체 입력 대체 정책과 로비 구현은 후속 범위.; 동일 밀리초 토큰 재발급 금지 및 TCP keepalive 옵션/실제 감지 시간 구분 교정. Windows TCP_KEEPCNT 공식 지원 표 확인.; 95: 실제 ioThread 한 순회 최대64프레임·quit 재확인·활성 송신 charge 유지/반환을 대조. 횟수 상한은 벽시계 응답 보장이 아님. 다른 워커 경로는 재구성 범위 밖.; 97: 같은 mutex의 복사·접수·소비 경계, latest 조회와 이벤트 보존을 구분. 전체 스레드/중립 입력 소유권 검토 완료는 아님."
     },
     {
@@ -6063,8 +6105,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "7. 상태 해시 교차 검증",
-      "startLine": 1676,
-      "endLine": 1748,
+      "startLine": 1695,
+      "endLine": 1767,
       "sha256": "e9b731f7e52d9b54d1762b011b878e04f32ffee532c566828735ef99d0b34b00",
       "candidateUnits": [
         "unit-044",
@@ -6105,8 +6147,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "8. 게임 오버 협상",
-      "startLine": 1749,
-      "endLine": 1837,
+      "startLine": 1768,
+      "endLine": 1856,
       "sha256": "f0ff97bc641b20ae06a47161378bdb064634afb59638e3e6f4c9fc2ad037ccd5",
       "candidateUnits": [
         "unit-044",
@@ -6147,8 +6189,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "9. 오류와 함정",
-      "startLine": 1838,
-      "endLine": 1892,
+      "startLine": 1857,
+      "endLine": 1911,
       "sha256": "2689e832c105ff5c3873fe0e8f3a74ec6a2de10a27c0f312a55c86877ffff07a",
       "candidateUnits": [
         "unit-044",
@@ -6189,8 +6231,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "10. inputDelay / safeTick 심화",
-      "startLine": 1893,
-      "endLine": 1967,
+      "startLine": 1912,
+      "endLine": 1986,
       "sha256": "b1b16b795696220952254143b504b373d342a37bdb0e2c3e2742a094b2e96bb9",
       "candidateUnits": [
         "unit-044",
@@ -6231,9 +6273,9 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "11. PING/PONG 하트비트와 LinkStatus",
-      "startLine": 1968,
-      "endLine": 2263,
-      "sha256": "56e1938c9d52191d9625d73cb6aafce7fe89c0a2c7850d62df68036ffe14c9a0",
+      "startLine": 1987,
+      "endLine": 2272,
+      "sha256": "87918f947ce30b622edd380d71b86c021e6d3959f5a54de777f50d47ca11af6e",
       "candidateUnits": [
         "unit-044",
         "unit-045",
@@ -6264,7 +6306,7 @@
       "lessons": [
         "lesson-94"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 94: 실제 요청 창·길이/ready/미소비/나이 검사·main/I/O 관찰 범위·grace와 원인 단정 한계 대조. 16ms의 고정60Hz 설명과 코드 발췌 갱신. 전체 입력 대체 정책과 로비 구현은 후속 범위.; 동일 밀리초 토큰 재발급 금지 및 TCP keepalive 옵션/실제 감지 시간 구분 교정. Windows TCP_KEEPCNT 공식 지원 표 확인."
     },
     {
@@ -6272,9 +6314,9 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "12. 악성 프레임 방어",
-      "startLine": 2264,
-      "endLine": 2526,
-      "sha256": "57b1f7e5b8312d11af5078f1054348919b8e6314994378ddb95f05331a900921",
+      "startLine": 2273,
+      "endLine": 2541,
+      "sha256": "36e27b517ae32b1c30797abdf504757bb7df10c1b043991e01b5a2b7cd4282cb",
       "candidateUnits": [
         "unit-044",
         "unit-045",
@@ -6310,7 +6352,7 @@
         "lesson-97",
         "lesson-98"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "86차시에서INPUT정확길이/알려진비트/틱구간래핑/전체검증후상태적용과거리·큐정책구분을대조. MATCH_RESULT signed32한계사례연결. 다른메시지와동시성/운영정책은미대응. 89에서정확14바이트/역할검증후SEED전체적용·실패상태보존을대조하고범위계산일반설명을교정. 의미상권한/단계검증·운영상한은별도범위.; 94: 실제 요청 창·길이/ready/미소비/나이 검사·main/I/O 관찰 범위·grace와 원인 단정 한계 대조. 16ms의 고정60Hz 설명과 코드 발췌 갱신. 전체 입력 대체 정책과 로비 구현은 후속 범위.; 95: INPUT 배치의 적용 대상 신규 키를 같은 잠금 아래 미리 계산해 용량 부족이면 미적용/no ACK로 종료. 거리·중복·권한·빈도 정책은 별도.; 97: 실제 HASH exact12/주기/중복충돌/거리/창 초과 실패 분기 교정. 다른 메시지의 권한/빈도/전체 운영 정책은 별도.; 98: GAME_OVER_CHOICE 정확1바이트·1/2 도메인·최초 원격 선택 보존·중복/충돌·초기화 범위 검토. enum 기반타입 일반화 교정. 전체 메시지의 권한/빈도 검토 완료는 아님."
     },
     {
@@ -6318,9 +6360,9 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "13. 백프레셔와 큐 바운드",
-      "startLine": 2527,
-      "endLine": 2630,
-      "sha256": "7295314c0b3eea070d306da835dd8704369f1efb84e169f04f62f200455b77f1",
+      "startLine": 2542,
+      "endLine": 2645,
+      "sha256": "57b7f8e9e48f7b8471bd17d50c816033e0b7d075e56c1958c7a694039b01deee",
       "candidateUnits": [
         "unit-044",
         "unit-045",
@@ -6352,7 +6394,7 @@
         "lesson-87",
         "lesson-95"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 87에서 송신 역압·고정 deadline·진행 중 INPUT 임의 폐기 불가·입력 큐 추정량의 전제를 대조. 전체 연결별/프로세스별 큐 예산은 후속 범위.; 95: 개수/바이트 상한·활성 프레임 비용·고저수위 히스테리시스·full 재시도·WSS 계층별 예산·초기화와 부분 접수 실패를 재구성. wire 비용과 RSS 구별,4096개를68초 무응답으로 단정한 설명 교정. 전체 서버/프로세스 예산과 다른 큐의 상세 구현은 후속 범위."
     },
     {
@@ -6360,9 +6402,9 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "14. 대기 중 stale INPUT backlog 버그와 수정",
-      "startLine": 2631,
-      "endLine": 2959,
-      "sha256": "344a455e4de052d8cafa4de9226e75ec3263d4afefd5d743dd8c952c1dc98f97",
+      "startLine": 2646,
+      "endLine": 2965,
+      "sha256": "083832a43d0c3ed75bd5f294e6594e411e2631e2ca6bf3d120a5589792904cf8",
       "candidateUnits": [
         "unit-044",
         "unit-045",
@@ -6394,7 +6436,7 @@
         "lesson-96",
         "lesson-97"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 96: 준비 전 backlog·emplace/덮어쓰기 의미·카운트다운 비대칭·큐/활성/전송 단계·round식별과 틱 재사용을 재구성. RoundGate/코덱/RoundPlay 실제 시뮬레이션 대조. 일정송신·즉시DESYNC·PONG인과·1바이트식별자·초기화불필요의 과도한 설명 교정. root wire의 round-id와 전체 재시작 합의/중립입력 생산자 인계는 별도 범위.; 97: ClearInputs의 새 비교 창 초기화 발췌 대조. 활성/외부 이전 메시지 취소 및 round식별 문제는 남음."
     },
     {
@@ -6402,8 +6444,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "15. TCP_NODELAY (Nagle 비활성화)",
-      "startLine": 2960,
-      "endLine": 3043,
+      "startLine": 2966,
+      "endLine": 3049,
       "sha256": "882868630e580998f9f613f9349d46955b564722b96a18cf92a194ae003881fd",
       "candidateUnits": [
         "unit-044",
@@ -6441,8 +6483,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "16. HASH pair atomic race 수정",
-      "startLine": 3044,
-      "endLine": 3165,
+      "startLine": 3050,
+      "endLine": 3171,
       "sha256": "40afd7fad9209733f0c18514172c395b120cc5022c63c92bd350621c635151d7",
       "candidateUnits": [
         "unit-044",
@@ -6483,8 +6525,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "17. 역할 순서로 두 보드 해시 결합",
-      "startLine": 3166,
-      "endLine": 3219,
+      "startLine": 3172,
+      "endLine": 3225,
       "sha256": "59531b4329f455f4493ad3c53b340a502f24077e80858dd605de4b4fb4d3ef44",
       "candidateUnits": [
         "unit-044",
@@ -6525,8 +6567,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "18. DESYNC breakdown 로그와 `[INIT]` 덤프",
-      "startLine": 3220,
-      "endLine": 3313,
+      "startLine": 3226,
+      "endLine": 3319,
       "sha256": "6c6476bc9821c3b720b5b5deff6231d7ef90d92aad9dbb21176cb05665e1866f",
       "candidateUnits": [
         "unit-044",
@@ -6567,8 +6609,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "19. Host 렉 기타 원인 정리",
-      "startLine": 3314,
-      "endLine": 3408,
+      "startLine": 3320,
+      "endLine": 3414,
       "sha256": "d6a4ae8baa007121f25e2fb9e52811d8c84b89b5b36f49b2d724f027f47cc6fb",
       "candidateUnits": [
         "unit-093",
@@ -6586,8 +6628,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "20. 현재 `Session`의 확장 경계",
-      "startLine": 3409,
-      "endLine": 3418,
+      "startLine": 3415,
+      "endLine": 3424,
       "sha256": "0b0be8b3678758548f30acf9f2da02dc37668ef4736ad689a99bfa521c52626b",
       "candidateUnits": [
         "unit-088",
@@ -6604,8 +6646,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "21. CMakeLists 확장",
-      "startLine": 3419,
-      "endLine": 3522,
+      "startLine": 3425,
+      "endLine": 3528,
       "sha256": "29d82885338597f9f2cb32c24d4f3102c5acac6f3b7e1a1cd080f577115f5aa3",
       "candidateUnits": [
         "unit-083",
@@ -6622,8 +6664,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "22. `Session` 공개 API 소유권 지도",
-      "startLine": 3523,
-      "endLine": 3568,
+      "startLine": 3529,
+      "endLine": 3574,
       "sha256": "c28094cd44d1ffa3e72c69c8541c6db11e99b0a6248465581aad76e1204946aa",
       "candidateUnits": [
         "unit-044",
@@ -6663,8 +6705,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "부록 A: 디버깅 단축키 (F5 / F6 / H)",
-      "startLine": 3569,
-      "endLine": 3631,
+      "startLine": 3575,
+      "endLine": 3637,
       "sha256": "dd792b11b982226c4ba063c0366a23c751932958758a983af6587c117bc4cc40",
       "candidateUnits": [
         "unit-044",
@@ -6705,8 +6747,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "부록 B: 프로토콜 확장 요약",
-      "startLine": 3632,
-      "endLine": 3674,
+      "startLine": 3638,
+      "endLine": 3680,
       "sha256": "396f15cd3137927d3b0a0bb83262638e830be30bd7c34b2b61ae174362add3d3",
       "candidateUnits": [
         "unit-044",
@@ -6744,8 +6786,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "이 장에서 완성된 것",
-      "startLine": 3675,
-      "endLine": 3684,
+      "startLine": 3681,
+      "endLine": 3690,
       "sha256": "699772cc2d627fde07ae7e49a0a9444a5c217fe49f512376c5942c97f05f188d",
       "candidateUnits": [
         "unit-044",
@@ -6783,8 +6825,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "수동 테스트",
-      "startLine": 3685,
-      "endLine": 3736,
+      "startLine": 3691,
+      "endLine": 3742,
       "sha256": "c9a7e74ed5249fedf6e77be8008dbc6327b4c2f73876a1a011d050055e7146c5",
       "candidateUnits": [
         "unit-044",
@@ -6822,8 +6864,8 @@
       "part": 6,
       "path": "docs/blog/part6-lockstep-networking.md",
       "title": "참고 자료",
-      "startLine": 3737,
-      "endLine": 3745,
+      "startLine": 3743,
+      "endLine": 3751,
       "sha256": "bbf1684020992a60798d17af5bd7e5518d374371c9440c851df44afec8496757",
       "candidateUnits": [
         "unit-083",
@@ -6932,7 +6974,7 @@
       "title": "3. CMakeLists 확장",
       "startLine": 126,
       "endLine": 233,
-      "sha256": "cd1498cf1e0460dcf7425ca204a7a81405fa3690e3696decd0c5b0ec7d9054ba",
+      "sha256": "3d68aa6c61c306f5d7933ec9b6d2730ba0a72f60e7887f6c80ff145eba8e11d2",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -6950,7 +6992,7 @@
         "lesson-103",
         "lesson-108"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "103: 두 릴레이의 공통 room_code 소스와 Windows bcrypt 링크 의존성 발췌를 대조했다. 전체 빌드 단계 대응은 부분 범위다. 108: nullopt 스텁의 의미를 인증/저장 확인 응답을 얻지 못한 상태로 교정했다. 이 차시가 Part7 CMake 전체를 다루지는 않는다."
     },
     {
@@ -7069,8 +7111,8 @@
       "path": "docs/blog/part7-relay-server.md",
       "title": "8. `RoomRegistry` — 5자 코드 방",
       "startLine": 1638,
-      "endLine": 2627,
-      "sha256": "51c96447fd6a5a9f9102d15c3144e697b6dd9373f721c880c65328a29f9509a8",
+      "endLine": 2657,
+      "sha256": "133127a86de02c073f6e55d3b6729bf04aa2b17c801624ffb1dd308e80b5c499",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -7090,7 +7132,7 @@
         "lesson-104",
         "lesson-106"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "100차시: roomLoop_가 치명적 파서 실패를 확인하고 공통 정리로 이동하도록 실제 코드와 발췌 교정. 첫 요청에서 방으로 바이트 인계되는 경계를 대조. 방 생성·참가·READY·동시성의 전체 구현은 후속 차시. 103: 코드 공간/충돌 확률/OS 난수 실패·후보와 예약·등록 원자성·세대 식별·예외 정리와 단독 소유 작업 없는 게스트 정리를 재구성했다. 현재 Entry 준비/게스트 사본/abortRoom/종료 검사와 발췌를 대조했다. 전체 READY·송신 게이트·매치 인계·동시 퇴장은 후속 대응이다. 104: 방 READY의 정확 길이/값 검증과 준비해제 의미를 현재 코드로 교정했다. 전체 reader 종료·동시 퇴장 대응은 후속이다.; 106차시에서 참가 이력·동시 퇴장·버전 알림과 gate→state 순서·자원/작업 수명을 재구성했다. 현재 reader의 소유 핸들 확인·presence 통지·빈 슬롯 소켓 및 lease 정리를 대조하고 발췌를 갱신했다. 방 전체 보안·모든 시작/종료 경로 대응 완료로 처리하지 않는다."
     },
     {
@@ -7098,8 +7140,8 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "9. 동시 나가기 레이스 — 과거 버그와 현재 계약",
-      "startLine": 2628,
-      "endLine": 2749,
+      "startLine": 2658,
+      "endLine": 2779,
       "sha256": "5096559b84cb0cba7ffe4f5360ad5a378cf8f7a195c41c3fcf39c3aad203c7e8",
       "candidateUnits": [
         "unit-106",
@@ -7116,9 +7158,9 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "10. `server/relay.cpp` — 수락 로비와 포워더",
-      "startLine": 2750,
-      "endLine": 3656,
-      "sha256": "951ec6e2d8f234aa1a10efa6ed6fb9e3d7d300760096af722db0bb3547b08cc7",
+      "startLine": 2780,
+      "endLine": 3688,
+      "sha256": "ccab70f2eadaacebc3ed926ed3cc03799c6199ba862587a9e4b6ba85d749e97d",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -7136,7 +7178,7 @@
         "lesson-104",
         "lesson-105"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "104: 수락 상태/마감/EOF/제어 본문 검증/준비 뒤 바이트 보존을 재구성하고 현재 queueLobbyThread 발췌를 대조했다. 전체 파싱=손실·정확한64KiB/실시간30초 상한 단정을 교정했다. 포워더 및 결과 저장 전체 대응은 후속이다. 105: 방향별 prefix/parser/송신 위치·backpressure·EOF/쌍종료를 재구성하고 forwarderLoop 발췌를 대조했다. 과대 경계의 연결 종료·진단과 승패 구별·고정 시간창/협조적 idle 설명을 교정했다. 결과 저장 및 모든 시작/종료 실패 경로 대응은 후속이다."
     },
     {
@@ -7144,9 +7186,9 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "11. 클라이언트 측 릴레이 구현 — `net/session.cpp`",
-      "startLine": 3657,
-      "endLine": 4406,
-      "sha256": "2acaeefbbfb31c91ab520d448f4f27cfe6e0178ffd12657d831b4494100dcf86",
+      "startLine": 3689,
+      "endLine": 4438,
+      "sha256": "e027ffc0b9af389b25ee9d7100f4a10c9883412949a4041fc62fb9a2658b111b",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -7165,7 +7207,7 @@
         "lesson-95",
         "lesson-97"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 88에서 다섯 시작 경로의 동일한 미join워커 가드와 취소/종료/재사용 경계를 대조. 전체 매칭/룸 프로토콜은 후속 범위.; 95: 시작 경로 큐/바이트 카운터 초기화 발췌 및 main의 join/동기 전송 대기 설명 대조. 전체 룸 프로토콜은 후속 범위.; 97: 시작 경로 비교 창 clear 발췌를 대조. 전체 로비/룸 프로토콜은 미대응."
     },
     {
@@ -7173,8 +7215,8 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "12. 메시지 시퀀스",
-      "startLine": 4407,
-      "endLine": 4487,
+      "startLine": 4439,
+      "endLine": 4519,
       "sha256": "cc3e737be6093108864c78c3ca35c54affbd81f1cae6c30f2cee814f933c5a40",
       "candidateUnits": [
         "unit-102",
@@ -7192,9 +7234,9 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "13. 동시성 상수와 백프레셔 경계",
-      "startLine": 4488,
-      "endLine": 4683,
-      "sha256": "ee9b576354d932f6dd4d1dd87f7589b862ff43fd72459ffde7c7bc68553c2f48",
+      "startLine": 4520,
+      "endLine": 4715,
+      "sha256": "134b7e5fbfe8c140a065ec813aed0f9029395503725a341b8e395542cdf8ecd8",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -7214,7 +7256,7 @@
         "lesson-107",
         "lesson-145"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "103: UUID의 절대 충돌 없음 단정과 룸 코드의 강한 인증 수단 표현을 교정했다. 백프레셔와 동시성 상수 전체는 후속 대응이다. 105: 제한값이 두 바이너리 전체에 공통이라는 단정 및 keepalive보다 애플리케이션 감지가 항상 빠르다는 단정을 교정했다. 개별 OS·전체 운영 예산 대응은 후속이다.; 107차시: 동시수/속도/시간/바이트 단위·큐와worker 인구·출처별예산 및 PlayerSessionLease 등록전할당/미등록후보 정리를 재구성. 실제 두lease 할당실패·동시상한을 대조. 절 전체 보안/백프레셔 대응 완료 아님. 145: thread 선점/판정 복사의 같은 잠금 구간 발췌와 자기신고 대체 설명을 현재 소스에 맞춰 대조. 다른 범위는 기존 대응 상태 유지."
     },
     {
@@ -7222,8 +7264,8 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "14. 메타 통합 경계",
-      "startLine": 4684,
-      "endLine": 4694,
+      "startLine": 4716,
+      "endLine": 4726,
       "sha256": "78b985c25fc12d44b148b92f84a8b0c8c9b8fcb815af6c01d5f88237620fedf2",
       "candidateUnits": [
         "unit-108",
@@ -7239,8 +7281,8 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "이 장에서 완성된 것",
-      "startLine": 4695,
-      "endLine": 4709,
+      "startLine": 4727,
+      "endLine": 4741,
       "sha256": "f270cb06b6c71253a54bcd22de59bca578febfd849941c804506bf2e80bfa40e",
       "candidateUnits": [
         "unit-099",
@@ -7258,8 +7300,8 @@
       "part": 7,
       "path": "docs/blog/part7-relay-server.md",
       "title": "수동 테스트",
-      "startLine": 4710,
-      "endLine": 4818,
+      "startLine": 4742,
+      "endLine": 4850,
       "sha256": "106364274caf7d46aa7afd12fbbc1e49d494390fa146b1538a9bb8fb507146fe",
       "candidateUnits": [
         "unit-101",
@@ -8850,8 +8892,8 @@
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "9. JSON 문서 검증과 응답 직렬화를 분리한다",
       "startLine": 1362,
-      "endLine": 1535,
-      "sha256": "2910e7096769a087ae901b4da5bf591dd6a09e4a09ad4c749b690cfac7aa60d2",
+      "endLine": 1537,
+      "sha256": "2206dae752414dba9dfd4c5ca1bd01d36402defe35501f1b50990e7f5c5bb95f",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -8883,7 +8925,7 @@
       "lessons": [
         "lesson-118"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 118차시에서 문서/필드/도메인 경계, 원시NUL과 디코딩NUL·타입/범위·중복키·검증시점을 재구성. 응답은 현재 구조파서로 대조. 해당 절의 다른 주제는 부분대응 유지."
     },
     {
@@ -8891,9 +8933,9 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "10. HTTP API 계약",
-      "startLine": 1536,
-      "endLine": 1759,
-      "sha256": "8c130844f5e2a74f1a5e525ccdcf80163d7f5feaa2d245e557d38daaa87d6df4",
+      "startLine": 1538,
+      "endLine": 1764,
+      "sha256": "9d43ec6d543e8461aadbaab0cf3cecc012a45f00b47c37c4e17163e58a5040ac",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -8928,7 +8970,7 @@
         "lesson-110",
         "lesson-123"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "108: 매치 저장 API에서 내용 충돌409와 DB 실패500의 구별을 연결했다. 다른 계정/상점 API 전체 대응은 후속 범위다. 109: HTTP method/path/status 변환과 healthz의 응답 범위를 연결했다. 계정/상점 API 전체 대응은 부분 범위다.; 110차시에서 행/키/관계/NULL/타입의 의미를 구현하고 원문 카탈로그 책임·nullable 키·복합 PK 인덱스 중복 설명과 winner 명시적 null/해석 실패 검사를 교정. 인덱스 전체와 보상·마이그레이션은 별도 주제로 남김.; 123차시에서200빈배열과503조회실패를명시하고실제핸들러발췌를동기화했다.실제meta서버HTTP와학습조회API를검사했다.다른endpoint전체계약은부분대응이다. 139: 현재 API의 릴레이 비밀 비교 호출을 credentials::equal_secret로 연결. HTTP 절 전체 대응 범위는 유지."
     },
     {
@@ -8936,9 +8978,9 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "11. HTTP 방어선",
-      "startLine": 1760,
-      "endLine": 1957,
-      "sha256": "bcb2137e422878444d26423edeca599347e8870557af59a5cbf8f41eebe8f79b",
+      "startLine": 1765,
+      "endLine": 1959,
+      "sha256": "7398d4c69379d51fe4cc46070b25b401a5cce2ebbdf3292db795beee8c614d5b",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -8970,7 +9012,7 @@
       "lessons": [
         "lesson-139"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 139: §11.2 CSPRNG 실패·hex·충돌 확률·CRYPTO_memcmp와 volatile 한계를 재구성. 다른 HTTP 방어선 전체는 미대응.; HTTP 조기 응답의 미소비 본문/keep-alive 경계와 제한 배수·연결 종료 계약을 교정했다. 이 추가 운영 경계의 강의 전체 대응을 완료로 주장하지 않는다."
     },
     {
@@ -8978,9 +9020,9 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "12. guest 토큰 — 위협 모델",
-      "startLine": 1958,
-      "endLine": 2088,
-      "sha256": "fdcaed3f5d78bd9b5171608c897ac9b510e1b8af51f696a262940ee0a4f39e29",
+      "startLine": 1960,
+      "endLine": 2092,
+      "sha256": "30675012fc11c0ff210791a80b62a25175a90b3b67dffd7fe98182596f113308",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -9013,7 +9055,7 @@
         "lesson-109",
         "lesson-170"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "109: 메타 main의 DB 초기화→API 주입→listen과 빌린 참조의 수명, 숫자loopback 개발모드 시작 검사를 다뤘다. 토큰 위협 모델 전체는 미대응이다.; 170에서wmain→UTF-8→SQLite파일경로를연결했다. 공통run과Windows진입점을구분했으며 토큰위협모델전체대응은별도다."
     },
     {
@@ -9021,8 +9063,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "13. `MetaClient` — 클라이언트와 relay 가 공유하는 HTTP 래퍼",
-      "startLine": 2089,
-      "endLine": 2578,
+      "startLine": 2093,
+      "endLine": 2582,
       "sha256": "76f0e363ab51aa4256f08b5400e6010649f4374ea6774ee3f4e5061579b7f12c",
       "candidateUnits": [
         "unit-099",
@@ -9066,8 +9108,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "14. 클라이언트 부트스트랩 — 저장과 인증을 구분한다",
-      "startLine": 2579,
-      "endLine": 2681,
+      "startLine": 2583,
+      "endLine": 2685,
       "sha256": "3f38873c4e4baed35cbd732551c332d613abffbfb878125bcc7dd5804fc842e4",
       "candidateUnits": [
         "unit-099",
@@ -9109,8 +9151,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "15. Customize 화면 — 프로필과 아이콘 상점 연결",
-      "startLine": 2682,
-      "endLine": 2824,
+      "startLine": 2686,
+      "endLine": 2828,
       "sha256": "7ab03831a68c85068aa89db946f28d20fb30d1af88e65b6cfc63d25d2679ad4c",
       "candidateUnits": [
         "unit-122",
@@ -9128,8 +9170,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "16. relay 쪽 연동 (1) — 인증된 입장 정보",
-      "startLine": 2825,
-      "endLine": 2927,
+      "startLine": 2829,
+      "endLine": 2931,
       "sha256": "a87023ba6b531dde6a4eb5a99b4580bd73b28985dc6dcb9521ff438c618aa2ee",
       "candidateUnits": [
         "unit-108",
@@ -9146,8 +9188,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "17. relay 쪽 연동 (2) — 서버가 계산한 결과만 저장한다",
-      "startLine": 2928,
-      "endLine": 3054,
+      "startLine": 2932,
+      "endLine": 3058,
       "sha256": "5fb247a2989b263ddb73a48aeff5a2c80d1d555ec6652f4ae2d13012b58aa657",
       "candidateUnits": [
         "unit-099",
@@ -9189,9 +9231,9 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "18. 랭킹 웹 페이지",
-      "startLine": 3055,
-      "endLine": 3121,
-      "sha256": "280f2fd89c6f7290e81248c9e060ee8fa12fb330bbcd617389ee13a7bfbe44ad",
+      "startLine": 3059,
+      "endLine": 3130,
+      "sha256": "d0d9f462410ac082f6ff07ab4d66782b886e47de6606dc440084f58893ffc908",
       "candidateUnits": [
         "unit-099",
         "unit-100",
@@ -9223,7 +9265,7 @@
       "lessons": [
         "lesson-123"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 123차시에서저장된성적→조회→비동기상태→표시를네이티브게임랭킹패널로재구성하고현재웹loadLeaderboard/textContent와비교했다.웹의모든열·배포/별도호스팅경계는부분대응이다."
     },
     {
@@ -9231,15 +9273,37 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "19. wire 이름과 사용자 용어",
-      "startLine": 3122,
-      "endLine": 3137,
-      "sha256": "dd5dd124d71a1f22787054786b88d02c983fba1670730768c6cae32f6912fc22",
+      "startLine": 3131,
+      "endLine": 3146,
+      "sha256": "f44099ed4fd9296ebdab0f5484a6309f3a9ca431b851abf2b5d9dab920dd9732",
       "candidateUnits": [
+        "unit-099",
+        "unit-100",
+        "unit-101",
+        "unit-102",
+        "unit-103",
+        "unit-104",
+        "unit-105",
+        "unit-106",
+        "unit-107",
+        "unit-108",
+        "unit-109",
+        "unit-110",
+        "unit-111",
+        "unit-112",
+        "unit-113",
+        "unit-114",
         "unit-115",
+        "unit-116",
+        "unit-117",
         "unit-118",
+        "unit-119",
+        "unit-120",
+        "unit-121",
+        "unit-122",
         "unit-123"
       ],
-      "routingState": "draft",
+      "routingState": "needs-review",
       "lessons": [],
       "state": "unassigned",
       "note": "후보 차시만 존재하며 내용 대응은 아직 검토하지 않음"
@@ -9249,8 +9313,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "20. 실행과 수동 검증",
-      "startLine": 3138,
-      "endLine": 3219,
+      "startLine": 3147,
+      "endLine": 3228,
       "sha256": "d5bfb90689c5e3171c971cbcfed35fc513b32222b124b080c876da888d35e836",
       "candidateUnits": [
         "unit-109",
@@ -9268,8 +9332,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "21. 자동 검증",
-      "startLine": 3220,
-      "endLine": 3243,
+      "startLine": 3229,
+      "endLine": 3252,
       "sha256": "8996269c0e89d28f7588eb1ebf2c1c300bafd3f57f5acbcb1ffa1252e9e0f506",
       "candidateUnits": [
         "unit-113",
@@ -9287,8 +9351,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "이 장에서 완성된 것",
-      "startLine": 3244,
-      "endLine": 3258,
+      "startLine": 3253,
+      "endLine": 3267,
       "sha256": "f1aabf01fbb4c3ae9cb71c3faa1fbe66d2d51e5f561016e614a33c87e1bd6294",
       "candidateUnits": [
         "unit-109",
@@ -9306,8 +9370,8 @@
       "part": 10,
       "path": "docs/blog/part10-meta-and-ranking.md",
       "title": "수동 테스트",
-      "startLine": 3259,
-      "endLine": 3287,
+      "startLine": 3268,
+      "endLine": 3296,
       "sha256": "38c15ac72fe49bd9bc32d71cb465f4df5c037b77f5a0cf96b76fbab0c96b35da",
       "candidateUnits": [
         "unit-119",
@@ -9953,8 +10017,8 @@
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "7. 소켓 fd 소유권 — fd 재사용 경합",
       "startLine": 812,
-      "endLine": 989,
-      "sha256": "33eb1a7c52c59270cc8f1b174e496e850d5afc8918bc200df8c13a6c9c1fb10c",
+      "endLine": 991,
+      "sha256": "06416dabd881c8f045067cf10865ee6c2038b0b2e3e4723c5996fb436518a8e2",
       "candidateUnits": [
         "unit-107",
         "unit-134",
@@ -9990,7 +10054,7 @@
         "lesson-97",
         "lesson-170"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "88에서 숫자핸들 재사용·값/공유 소유·인스턴스 잠금·shutdown→join→참조해제를 설명하고 폴링 accept/블로킹 연결 수립 한계를 교정. 전체 동시성 경합/서버 워커 운영 검토 완료는 아님.; 95: Close의 join 뒤 큐/바이트 초기화 발췌 대조. 플랫폼별 shutdown이 모든 블로킹 경로를 즉시 해제한다는 과도한 설명 교정. 전체 동시성 검토 완료를 뜻하지 않음.; 97: Close의 join 뒤 비교 창 clear 발췌 갱신. 전체 fd 수명 검토 완료는 아님.; 170에서SOCKET폭/실패센티널/해제API와Winsock사용수명을연결했다. fd재사용경합전체증명을추가한것은아니다."
     },
     {
@@ -9998,9 +10062,9 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "8. 신뢰할 수 없는 입력 · DoS 하드닝",
-      "startLine": 990,
-      "endLine": 1289,
-      "sha256": "f60c52f8d35dcaff56355f99dbc9f064b8f29f7d052a444da0ff6b3bc1c67d90",
+      "startLine": 992,
+      "endLine": 1287,
+      "sha256": "26f1076395d448d39a90b47ce57c597d1f1c1f928bdd3d86699a67acd4ddde76",
       "candidateUnits": [
         "unit-107",
         "unit-134",
@@ -10036,7 +10100,7 @@
         "lesson-95",
         "lesson-101"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "86차시에서§8.1의INPUT필드범위와배치전체검증/틱래핑을대조. 해당절의속도·다중연결·워커·프로세스예산은후속범위. 87에서 §8.2의 전체 송신 시간 제한과 부분 실패를 대조. §8.1의 정확한 길이·마스크·틱 래핑 검사 설명도 현재 코드에 맞춤. 다중 연결·빈도·프로세스 예산은 후속 범위.; 95: INPUT의 배치 용량 사전 검사·실패 시 map/watermark 보존·ACK 생략 발췌와 설명 대조. 거리 밖/충돌 중복·다중 연결·빈도·전체 프로세스 예산은 별도.; 101차시에서 §8.4 현재 WorkerGroup 발췌를 갱신하고 callable/capture 정리 후 완료·생성과detach실패 분리·drain/TLS 범위 및 SIGTERM재현 단정 교정. 기존 입력방어 대응 범위는 유지."
     },
     {
@@ -10044,9 +10108,9 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "9. 네트워크 경계 — 리버스 프록시와 TLS 종단",
-      "startLine": 1290,
-      "endLine": 1421,
-      "sha256": "acca0c8f1008fc25d59a42f4a9138ebaa961ac8e6d43e5882a5834a733a2740e",
+      "startLine": 1288,
+      "endLine": 1429,
+      "sha256": "884bf332488a0999acb888c1f3290bcc5e71a1f4d1c2d5460f6f9426325f05bb",
       "candidateUnits": [
         "unit-107",
         "unit-134",
@@ -10080,7 +10144,7 @@
         "lesson-135",
         "lesson-169"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "135:API/게임의주소·수명·TLS종단·지원빌드분리와체인/peer/SAN검증을재구성.실제HTTPS SAN충돌/CN-only허용재현뒤GET/POST수정검사.HTTPS CA파일대체/WSS추가설명교정.Part16§4비동기수명전체및실제프록시배포는미검증이므로partial.; 169에서 공개HTTPS/WSS 입구와 내부루프백 연결·주소의 호스트 기준 의미·정적학습사이트와 게임서버 기동의 차이를 연결했다. 프록시 전체 설정/공개 운영 검증은 별도."
     },
     {
@@ -10088,8 +10152,8 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "10. 릴리스 빌드와 패키징",
-      "startLine": 1422,
-      "endLine": 1535,
+      "startLine": 1430,
+      "endLine": 1543,
       "sha256": "e3d46f983b524ddfecf7278f98216c52430b2cb4c07590e40ec0fce0239942ac",
       "candidateUnits": [
         "unit-107",
@@ -10131,9 +10195,9 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "11. 운영 — systemd, 백업과 복구",
-      "startLine": 1536,
-      "endLine": 1781,
-      "sha256": "d3c292dee52f37f4e74b095ac7c04cf68cef601f5fd9f68ed365aefbc864ba7d",
+      "startLine": 1544,
+      "endLine": 1789,
+      "sha256": "44faf49af807007a975215a4401f7ec35e6044885b5e58cb4925928771d04a36",
       "candidateUnits": [
         "unit-107",
         "unit-134",
@@ -10167,7 +10231,7 @@
         "lesson-169",
         "lesson-173"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "169에서 WorkingDirectory/실행 경로/DB 수명·After/Wants/Requires/Type=simple과 HTTP 준비를 재구성했다. 실제 자식/SQLite 재시작은 검사했고 systemd 설치·DB 백업/복구 전체는 아직 대응 완료가 아니다.; 173에서 온라인 백업/구조·외래 키·업무 검사/단독 새 경로 복원/폐기 상태 되돌림을 구현하고 Part 복구 순서를 교정. 실제 운영 이전·원격 보관 자동화는 별도."
     },
     {
@@ -10175,8 +10239,8 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "12. 전체 회귀 검증",
-      "startLine": 1782,
-      "endLine": 1870,
+      "startLine": 1790,
+      "endLine": 1878,
       "sha256": "7fdd7a08ab2a1c57547d163a7ddac0925b17581b6f37a9d0a0577af70c7a267d",
       "candidateUnits": [
         "unit-107",
@@ -10216,9 +10280,9 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "이 장에서 완성된 것",
-      "startLine": 1871,
-      "endLine": 1897,
-      "sha256": "a9d794a80004efce1aa6501a7c2bd4760fb2a7c6575a77ef3d4052481e60aa74",
+      "startLine": 1879,
+      "endLine": 1905,
+      "sha256": "43612cc0b87d607537b91fce5e25799ff697ea7e29d50399174cf9e0f6bbddf2",
       "candidateUnits": [
         "unit-107",
         "unit-134",
@@ -10257,8 +10321,8 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "수동 테스트",
-      "startLine": 1898,
-      "endLine": 1932,
+      "startLine": 1906,
+      "endLine": 1940,
       "sha256": "431405b2481bbd7b5c157b86b6e355dcb5834413e4e01c3cdec4ebfec70169d2",
       "candidateUnits": [
         "unit-174",
@@ -10277,8 +10341,8 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "회고 — 이 시리즈가 감춘 것",
-      "startLine": 1933,
-      "endLine": 1950,
+      "startLine": 1941,
+      "endLine": 1958,
       "sha256": "d6c59c1a72060ce73ad8eb855476cfe4e60a0ff33f32d0ce325f7770946677d6",
       "candidateUnits": [
         "unit-107",
@@ -10320,8 +10384,8 @@
       "part": 12,
       "path": "docs/blog/part12-hardening-and-release.md",
       "title": "마치며",
-      "startLine": 1951,
-      "endLine": 1955,
+      "startLine": 1959,
+      "endLine": 1963,
       "sha256": "b7d232af0335a92de55153491577cf2852762eccb758496606abb478f32385cb",
       "candidateUnits": [
         "unit-107",
@@ -10869,8 +10933,8 @@
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "7. 스레드 루프를 상태 머신으로",
       "startLine": 1700,
-      "endLine": 2069,
-      "sha256": "b3fd13c21b77055cb50b5271dda71ac2b00023196671121275992eb6e7bb3ae6",
+      "endLine": 2068,
+      "sha256": "dd3eff7f57244d54700e2c27560545502eda2c31a2b69c91af7b44e07c850b0f",
       "candidateUnits": [
         "unit-107",
         "unit-124",
@@ -10891,7 +10955,7 @@
         "lesson-132",
         "lesson-146"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "; 130차시에서7.2인증제출발췌를failure후속/용량거절에동기화.상태머신전체는131에서이어검토하므로partial유지.; 131에서7절을상태/사건/조합불변조건/잔여재개/소유수명/지연해제/중첩종료로재구성.실제ID소진/인증기대단계/Room중첩해제오류수정및고장재현.전용State상속이필연적이사라는단정/공유핸들=통신가능/스레드자동취소단정교정.실습은큐입장수직경로이며운영Conn의송신적체/모든정책은132이후에서검토하므로partial유지.; 132에서관심변경실패의종료재진입을재현하고Dead표시를효과보다앞으로옮김.룸8경로/실제연결정리검토.7절관련교정이며모든운영필드대응을완료한것은아님.; 146차시에서 판정/저장/송신/수신 의미와 같은 FIFO의 부분 송신, 유한 배수 종료, 결과 발행 재진입, 미확인 RP 보존을 연결. 현재 수정된 코드 발췌·소유권 설명을 대조했으며 절 전체의 기존 부분 대응 범위는 유지한다."
     },
     {
@@ -10899,9 +10963,9 @@
       "part": 14,
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "8. 사라지는 동기화",
-      "startLine": 2070,
-      "endLine": 2260,
-      "sha256": "1748fa2e10537e4e6aeb679522566c661b5e9701d5c4da334b71126aa8ed9350",
+      "startLine": 2069,
+      "endLine": 2259,
+      "sha256": "6413a6f9f66fb8c4831e24c347ad962ebaa9a23e29099b2a7b579826da562fa3",
       "candidateUnits": [
         "unit-107",
         "unit-124",
@@ -10921,7 +10985,7 @@
         "lesson-105",
         "lesson-106"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "103: RoomRegistry 상태 발췌에서 제거된 코드 PRNG 필드를 최신화했다. 룸 주소는 두 릴레이의 공통 OS 난수 헬퍼로 생성한다. 전체 Reactor 동기화 비교는 후속 검토다. 105: threaded 종료에서 반복된 몰수패/모든 return에 중복 코드 설명을 현재 공통 서버 결과 확정과 최종 소유자 정리로 교정했다. 전체 Reactor 동시성 비교의 후속 범위는 유지한다.; 106차시에서 참가 이력·동시 퇴장·버전 알림과 gate→state 순서·자원/작업 수명을 재구성했다. 현재 reader의 소유 핸들 확인·presence 통지·빈 슬롯 소켓 및 lease 정리를 대조하고 발췌를 갱신했다. 방 전체 보안·모든 시작/종료 경로 대응 완료로 처리하지 않는다."
     },
     {
@@ -10929,9 +10993,9 @@
       "part": 14,
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "9. 새로 생기는 규율 — backpressure",
-      "startLine": 2261,
+      "startLine": 2260,
       "endLine": 2812,
-      "sha256": "279630f63fb822c7abaeb0c2ce4676f9d99bb61b5893a541e6807f27f514c4e1",
+      "sha256": "1e73791fc1af192cceb8a38a7f87aec39f32994b33b7d1690fd8eed60c7ed739",
       "candidateUnits": [
         "unit-107",
         "unit-124",
@@ -10951,7 +11015,7 @@
         "lesson-132",
         "lesson-146"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": " 87에서 무진행 제한과 전체 deadline, 스레드 간 프로세스 자원 공유, 보류 송신의 성공 의미를 대조. 이벤트 루프 및 고/저수위 큐 구현은 후속 범위.; 132에서9.2~9.5를FIFO/부분송신/high-low/CAS선예약/할당실패반환/관심재확인/정체만기로재구성.실제메서드12경로와운영5회귀,느린수신실습대응.신규byte_budget초안의total+=amount오류교정.메모리/RSS/플랫폼버퍼동등/양쪽pause=교착/임의구간rate상한단정교정.9.6로그원자성/운영관측전체는후속운영영역검토를남겨partial유지.; 146차시에서 판정/저장/송신/수신 의미와 같은 FIFO의 부분 송신, 유한 배수 종료, 결과 발행 재진입, 미확인 RP 보존을 연결. 현재 수정된 코드 발췌·소유권 설명을 대조했으며 절 전체의 기존 부분 대응 범위는 유지한다."
     },
     {
@@ -10960,8 +11024,8 @@
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "10. 여러 루프로 나누기 — 무엇을 나눌 수 있는가",
       "startLine": 2813,
-      "endLine": 3153,
-      "sha256": "0bcf78724f06b3cf870b7dcb91f599ac2f8ecfffdc0a396a867d7a9b2097f596",
+      "endLine": 3152,
+      "sha256": "b47ee7bcaf99c0b8eb33ed8eafb7af3886afc75bad550eca7fa081cb91dc71d6",
       "candidateUnits": [
         "unit-107",
         "unit-124",
@@ -10979,7 +11043,7 @@
       "lessons": [
         "lesson-133"
       ],
-      "state": "covered",
+      "state": "needs-review",
       "note": "133에서10.1~10.5전체재구성/대조:공유인덱스와경기분할·두연결/채널소유·관심/타이머·포인터이동과메모리공개·제한우편함/깨우기·등록실패/해제실패·대상역할·만기정책·라운드로빈한계·프로세스격리대안·측정·종료수락차단/회계.현재RelayLoop10경로와라이브샤딩4경기,누적실습2스레드로검사.공유상태없음/인덱스분할불가/장르별서버단정/ET유실설명교정.성능개선이나모든플랫폼운영검증을뜻하지않음. 2026-10-05: 단원 최종대조에서 샤드 부분시작 실패를 실제 pthread 생성 오류로 재현. 이미 시작한 스레드 join과 front/worker 예외, 오프로드·reactor·소켓·네트워크수명을 제품/Part/133 메모에 보완. Linux 실제 실패주입과 정상 다중루프 종료 확인; Windows 실행은 원격CI로 구별."
     },
     {
@@ -10987,8 +11051,8 @@
       "part": 14,
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "11. 플랫폼이 그은 선",
-      "startLine": 3154,
-      "endLine": 3287,
+      "startLine": 3153,
+      "endLine": 3286,
       "sha256": "114b1500421f2352c4fa1f9c3271b777bd8d84556be2724a298123dd2eb043d2",
       "candidateUnits": [
         "unit-107",
@@ -11016,8 +11080,8 @@
       "part": 14,
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "12. 오류와 함정",
-      "startLine": 3288,
-      "endLine": 3723,
+      "startLine": 3287,
+      "endLine": 3722,
       "sha256": "5e34460c1441191286f7114ebc00612855a4a16a14aba94a47ac49364152c519",
       "candidateUnits": [
         "unit-107",
@@ -11047,8 +11111,8 @@
       "part": 14,
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "13. 확인한 계약",
-      "startLine": 3724,
-      "endLine": 3744,
+      "startLine": 3723,
+      "endLine": 3743,
       "sha256": "26a8a68b315a27f926472ef3dbd095ac1b968185e56a9cf06aa2cfd9be6c7603",
       "candidateUnits": [
         "unit-107",
@@ -11075,8 +11139,8 @@
       "part": 14,
       "path": "docs/blog/part14-event-loop-scaling.md",
       "title": "14. 검증",
-      "startLine": 3745,
-      "endLine": 3878,
+      "startLine": 3744,
+      "endLine": 3877,
       "sha256": "47e883d3bc36c9e4179b48aa2b41f0886cad87b33585f475af87e7ea4bb8c7fc",
       "candidateUnits": [
         "unit-127",
@@ -11728,8 +11792,8 @@
       "path": "docs/blog/part16-secure-admission.md",
       "title": "5. 게이트웨이를 무제한 중계기로 만들지 않는다",
       "startLine": 427,
-      "endLine": 458,
-      "sha256": "ba8a61fe6bd78565fbb3ab518afe9c909369b8c0ca38b890e007838598a2b097",
+      "endLine": 457,
+      "sha256": "6f3181d3f02f4821debc080fe6989315dc962fe86577ce5a28f8b9d60611557d",
       "candidateUnits": [
         "unit-134",
         "unit-135",
@@ -11751,7 +11815,7 @@
       "lessons": [
         "lesson-136"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "136차시에서 고정 내부 목적지, 경로/Origin, binary와 마스킹/분할/제어, 방향별 쓰기 후 읽기, 자원별 제한을 설명하고 실제 경계별 도달을 대조했다. 운영 상한/전체 접속·속도 부하의 대응은 후속 검토."
     },
     {
@@ -11759,15 +11823,27 @@
       "part": 16,
       "path": "docs/blog/part16-secure-admission.md",
       "title": "6. 빌드와 실행 — 무엇부터 켜는가",
-      "startLine": 459,
-      "endLine": 574,
-      "sha256": "2aec3dae4e85c64a1b275a2b8a48c791b0c18aa351957854f91fa86330be0dc3",
+      "startLine": 458,
+      "endLine": 573,
+      "sha256": "618f0609a413bf7c5ac539e00c5a67ee7a076fa91835994203290127a07d7820",
       "candidateUnits": [
+        "unit-134",
         "unit-135",
+        "unit-136",
         "unit-137",
-        "unit-136"
+        "unit-138",
+        "unit-139",
+        "unit-140",
+        "unit-141",
+        "unit-142",
+        "unit-143",
+        "unit-144",
+        "unit-145",
+        "unit-146",
+        "unit-147",
+        "unit-148"
       ],
-      "routingState": "draft",
+      "routingState": "needs-review",
       "lessons": [],
       "state": "unassigned",
       "note": "후보 차시만 존재하며 내용 대응은 아직 검토하지 않음"
@@ -11777,8 +11853,8 @@
       "part": 16,
       "path": "docs/blog/part16-secure-admission.md",
       "title": "7. 프로토콜 이행과 호환성",
-      "startLine": 575,
-      "endLine": 602,
+      "startLine": 574,
+      "endLine": 601,
       "sha256": "59d32a39da0dd4fc4798839b2961f0e109272432befe64f92fdcf8f1d31c4067",
       "candidateUnits": [
         "unit-134",
@@ -11809,8 +11885,8 @@
       "part": 16,
       "path": "docs/blog/part16-secure-admission.md",
       "title": "8. 검증하고 남은 경계를 구분한다",
-      "startLine": 603,
-      "endLine": 633,
+      "startLine": 602,
+      "endLine": 632,
       "sha256": "5b1516be5db42c3f64fe54e061c5b5e34663e0332c4a99f780415041f888153e",
       "candidateUnits": [
         "unit-146",
@@ -12229,7 +12305,7 @@
       "title": "2. 채널마다 검증기를 하나 둔다",
       "startLine": 93,
       "endLine": 277,
-      "sha256": "30245782257824a58ce598cba76b16218b331ecdee11fb7defcca19666dd641b",
+      "sha256": "2043b4287491e5f60486da425e6057161b843dbe00a2f29935743b8d8fce70cc",
       "candidateUnits": [
         "unit-048",
         "unit-109",
@@ -12270,7 +12346,7 @@
         "lesson-143",
         "lesson-144"
       ],
-      "state": "partial",
+      "state": "needs-review",
       "note": "143: 같은 규칙의 서버 재현·공통 입력·공격 증가분·첫 종료·편/계정 ID·완결 레코드와 저장 확인. 현재 두 relay/meta 경계 검사. 입력 속도 세부·전체 소유권/상태 정책은 후속 범위. 144: 형식·범위·비트·중복/충돌·정수 끝 위치·고정 서버 기준시각의 허용량·창과 전체 예산을 재구성. 활성화/첫 INPUT과 유한 창/연속 기록의 차이 명시. 정책 수치 고정 설명을 소스/계산식 참조로 교정. 전체 소유권·운영 판정은 부분 대응 유지."
     },
     {

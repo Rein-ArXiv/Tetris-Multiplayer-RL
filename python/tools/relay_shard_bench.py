@@ -227,17 +227,13 @@ def source_ips(count: int) -> list[str]:
 
 def handshake_pairs(port: int, tokens: list[str], matches: int,
                     keepalive_frame: bytes,
-                    pace_per_second: float) -> list[tuple[socket.socket, socket.socket]]:
+                    pace_per_second: float, meta_port: int | None = None) -> list[tuple[socket.socket, socket.socket]]:
     """큐 경로로 matches 쌍을 만들고 포워딩 단계까지 밀어 올린다.
 
     한 쌍씩 순차로 붙인다 — 큐에 정확히 두 명만 있는 순간에 페어링되므로 짝이
     결정적이고, per-IP 동시 핸드셰이크 상한(16)에도 걸리지 않는다.
 
-    ranked 에서는 접속 하나가 meta /v1/auth/verify 왕복 하나다. meta 는 relay
-    버킷에 초당 512 요청 상한을 두는데, verify_token 의 두 번째 인자는 재시도
-    횟수가 아니라 타임아웃(초)이라 429 를 맞으면 그대로 실패하고 릴레이가 그
-    연결을 끊는다. 그래서 쌍 생성 자체를 페이싱한다 — 셋업에서 몇백 밀리초를
-    아끼려다 측정을 통째로 날리는 거래는 남는 게 없다.
+    랭크전 입장권은 만료 전에 소비하도록 각 쌍을 연결하기 직전에 발급한다.
     """
     pairs: list[tuple[socket.socket, socket.socket]] = []
     ready_frame = build_frame(MsgType.READY, b"\x01")
@@ -250,6 +246,10 @@ def handshake_pairs(port: int, tokens: list[str], matches: int,
         if delay > 0:
             time.sleep(delay)
         next_at += step
+        if meta_port is not None:
+            for player in (2 * index, 2 * index + 1):
+                tokens[player] = meta_post(meta_port, ips[player], "/v1/game-tickets",
+                                           {"token": tokens[player]})["ticket"]
         sock_a = connect(port, ips[2 * index])
         sock_b = connect(port, ips[2 * index + 1])
         reader_a, reader_b = Reader(sock_a), Reader(sock_b)
@@ -336,54 +336,22 @@ def verify_forwarding(pairs, frame: bytes) -> int:
 
 # ── meta (ranked 모드) ────────────────────────────────────────────────────────
 
-def fetch_guest_tokens(meta_port: int, count: int, per_second: float = 45.0) -> list[str]:
-    """게스트 토큰을 발급받는다.
+def fetch_guest_tokens(meta_port: int, count: int) -> list[str]:
+    """로컬 벤치의 각 플레이어가 게임 연결과 같은 loopback 주소로 가입한다."""
+    return [meta_post(meta_port, ip, "/v1/guest", {})["token"] for ip in source_ips(count)]
 
-    meta 는 공개 버킷에 초당 60 요청 상한을 두므로 그 아래로 페이싱한다. 상한을
-    넘기면 429 가 오고 그 연결은 토큰 없이 릴레이에 붙어 거절당한다.
 
-    연결 하나를 keep-alive 로 재사용한다. 요청마다 새로 붙으면 수백 개의 임시
-    포트를 태우고 그만큼 TIME_WAIT 을 남기는데, 그 임시 포트는 곧이어 릴레이가
-    listen 할 포트와 같은 풀에서 나온다 — 실제로 그 충돌로 릴레이가 bind 에
-    실패한 적이 있다.
-    """
-    tokens: list[str] = []
-    interval = 1.0 / per_second
-    next_at = time.monotonic()
-    headers = {"Content-Type": "application/json"}
-    conn = http.client.HTTPConnection("127.0.0.1", meta_port, timeout=10.0)
+def meta_post(port: int, ip: str, path: str, data: dict) -> dict:
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10, source_address=(ip, 0))
     try:
-        for _ in range(count):
-            sleep_for = next_at - time.monotonic()
-            if sleep_for > 0:
-                time.sleep(sleep_for)
-            next_at += interval
-            for attempt in range(5):
-                try:
-                    conn.request("POST", "/v1/guest", body=b"{}", headers=headers)
-                    response = conn.getresponse()
-                    body = response.read()
-                    if response.status == 429 and attempt < 4:
-                        time.sleep(0.5)
-                        continue
-                    if response.status != 200:
-                        raise RuntimeError(
-                            f"POST /v1/guest returned HTTP {response.status}: "
-                            f"{body[:200]!r}")
-                    tokens.append(json.loads(body)["token"])
-                    break
-                except (http.client.HTTPException, OSError):
-                    conn.close()
-                    conn = http.client.HTTPConnection(
-                        "127.0.0.1", meta_port, timeout=10.0)
-                    if attempt == 4:
-                        raise
+        conn.request("POST", path, json.dumps(data), {"Content-Type": "application/json"})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"{path} returned HTTP {response.status}")
+        return json.loads(response.read())
     finally:
         conn.close()
-    return tokens
 
-
-# ── 부하 워커 ─────────────────────────────────────────────────────────────────
 
 def load_worker(pipe, socks, cfg) -> None:
     """한 슬라이스의 소켓에 개루프로 부하를 걸고 받은 바이트를 센다.
@@ -592,7 +560,7 @@ def run_once(args) -> dict:
 
         setup_start = time.monotonic()
         pairs = handshake_pairs(relay_port, tokens, args.matches, frame,
-                                args.handshake_per_second)
+                                args.handshake_per_second, meta_port if relay_extra else None)
         forwarding = verify_forwarding(pairs, frame)
         result["setup_s"] = round(time.monotonic() - setup_start, 1)
         result["pairs_forwarding"] = forwarding

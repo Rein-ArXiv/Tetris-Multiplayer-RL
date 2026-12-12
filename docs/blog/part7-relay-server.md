@@ -227,7 +227,7 @@ endif()
 주의할 점 두 가지.
 
 - **릴레이만 빌드해도 `third_party/httplib.h` 가 필요하다.** `TETRIS_BUILD_META` 와 공유하는 헤더이고, 없으면 configure 단계에서 `FATAL_ERROR` 로 죽는다. 릴레이가 `meta/http_client.cpp` 를 링크하기 때문이다.
-- **`meta/http_client.cpp`는 릴레이에도 링크된다.** ranked 매치에서 relay가 `/v1/auth/verify`와 `/v1/matches`를 직접 호출하기 때문이다. `--meta`를 주지 않으면 이 코드는 실행되지 않지만 링크는 항상 된다. 이 장의 relay 경계에서는 `meta::client::MetaClient*`를 null일 수 있는 서비스 의존성으로 보고, HTTP·인증 계약은 [메타·랭킹 문서](./part10-meta-and-ranking.md)에 모은다.
+- **`meta/http_client.cpp`는 릴레이에도 링크된다.** ranked 매치에서 relay가 `/v1/game-tickets/consume`과 `/v1/matches`를 직접 호출하기 때문이다. `--meta`를 주지 않으면 이 코드는 실행되지 않지만 링크는 항상 된다. 이 장의 relay 경계에서는 `meta::client::MetaClient*`를 null일 수 있는 서비스 의존성으로 보고, HTTP·인증 계약은 [메타·랭킹 문서](./part10-meta-and-ranking.md)에 모은다.
 
 `TETRIS_BUILD_RELAY` 옵션 자체는 기본 OFF 이므로(`CMakeLists.txt`), 릴레이를 빌드하려면 명시적으로 켜야 한다. 게임 클라이언트를 함께 빌드할 필요는 없다.
 
@@ -1656,6 +1656,7 @@ icon 필드는 각 클라이언트 관점에서 `my_icon` → `peer_icon` 순으
         uint32_t       guestConn = 0;
         bool           hostPresent  = false;
         bool           guestPresent = false;
+        std::vector<uint8_t> hostStreamResidual, guestStreamResidual;
         bool           hostReady    = false;
         bool           guestReady   = false;
         bool           matchStarted = false;  // 한쪽이 starter 로 선점
@@ -1979,6 +1980,7 @@ void RoomRegistry::handleJoin(const std::string& code, net::TcpSocket sock, uint
                               std::vector<uint8_t> streamPrefix) {
     if (stopping.load()) { net::tcp_close(sock); return; }
     try {
+        const auto ip = net::tcp_peer_admission_key(sock, 64);
         bool entered = false;
         uint64_t roomInfoVersion = 0;
         {
@@ -1993,8 +1995,15 @@ void RoomRegistry::handleJoin(const std::string& code, net::TcpSocket sock, uint
                 net::tcp_close(sock);
                 return;
             }
+            const auto now = RoomGuessBudget::Clock::now();
+            if (!RoomGuessBudget::allowed(ip, now)) {
+                lk.unlock();
+                net::tcp_close(sock);
+                return;
+            }
             auto it = rooms.find(code);
             if (it == rooms.end()) {
+                RoomGuessBudget::charge(ip, now);
                 lk.unlock();
                 sendRoomInfo_(sock, code, kStatusNotFound, 0);
                 net::tcp_close(sock);
@@ -2164,6 +2173,8 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
     // 초기값으로 사용 — ROOM_CREATE/JOIN 직후 같은 recv 에 실려온 READY/CHAT
     // 등이 유실되지 않는다.
     std::vector<uint8_t> stream = std::move(streamPrefix);
+    std::vector<uint8_t> residual;
+    bool localReady = false;
     stream.reserve(256);
     bool leaveRequested   = false;
     bool peerStartedMatch = false;
@@ -2213,6 +2224,8 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
                         break; // Common cleanup releases the room slot and socket.
                     }
                     const bool ready = f.payload[0] == 1;
+                    localReady = ready;
+                    if (!ready) residual.clear();
                     net::TcpSocket fwd{};
                     bool hasFwd = false;
                     {
@@ -2255,9 +2268,16 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
                         auto out = net::build_frame(net::MsgType::CHAT, f.payload);
                         sendRoomFrame_(code, fwd, out);
                     }
+                } else if (localReady) {
+                    // parse_frames keeps the partial tail in stream.
+                    auto bytes = net::build_frame(f.type, f.payload);
+                    if (residual.size() + bytes.size() > 64 * 1024) {
+                        leaveRequested = true;
+                        break;
+                    }
+                    residual.insert(residual.end(), bytes.begin(), bytes.end());
                 }
                 if (leaveRequested) break;
-                // 다른 타입(HELLO 등)은 이 단계에서는 무시
             }
         }
 
@@ -2272,6 +2292,10 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
             auto& r = it->second;
             bothPresentNow = r.hostPresent && r.guestPresent;
 
+            if (r.matchStarted || (bothPresentNow && r.hostReady && r.guestReady)) {
+                residual.insert(residual.end(), stream.begin(), stream.end());
+                (isHost ? r.hostStreamResidual : r.guestStreamResidual) = std::move(residual);
+            }
             if (r.matchStarted) {
                 // 상대가 starter 로 선점함 — 내 read 루프를 내려놓고 exit 플래그 세팅
                 peerStartedMatch = true;
@@ -2332,6 +2356,8 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
                 return;
             }
 
+            m.a.streamBuf = std::move(r.hostStreamResidual);
+            m.b.streamBuf = std::move(r.guestStreamResidual);
             m.a.sock      = r.hostSock;
             m.a.conn_id   = r.hostConn;
             m.a.player_id = r.hostPlayerId;
@@ -2398,11 +2424,13 @@ void RoomRegistry::roomLoop_(const std::string& code, bool isHost,
             if (isHost) {
                 r.hostPresent = false;  r.hostReady  = false;
                 r.hostSock = {}; // mySock retains the departing owner until close below.
-                retiredLease = std::move(r.hostSessionLease); retiredIp = std::move(r.hostIpSession);
+                retiredLease = std::move(r.hostSessionLease);
+                retiredIp = std::move(r.hostIpSession);
             } else {
                 r.guestPresent = false; r.guestReady = false;
                 r.guestSock = {};
-                retiredLease = std::move(r.guestSessionLease); retiredIp = std::move(r.guestIpSession);
+                retiredLease = std::move(r.guestSessionLease);
+                retiredIp = std::move(r.guestIpSession);
             }
             if (isHost && r.guestPresent) { peerSock = r.guestSock; notifyPeer = true; }
             if (!isHost && r.hostPresent) { peerSock = r.hostSock;  notifyPeer = true; }
@@ -2500,6 +2528,8 @@ bool RoomRegistry::ownsSlot_(const Entry& entry, bool isHost,
                 return;
             }
 
+            m.a.streamBuf = std::move(r.hostStreamResidual);
+            m.b.streamBuf = std::move(r.guestStreamResidual);
             m.a.sock      = r.hostSock;
             m.a.conn_id   = r.hostConn;
             m.a.player_id = r.hostPlayerId;
@@ -2950,7 +2980,9 @@ void startForwardingWithPrefix(Match match, meta::client::MetaClient* meta,
 }
 
 void startForwarding(Match match, meta::client::MetaClient* meta) {
-    startForwardingWithPrefix(std::move(match), meta, {}, {});
+    auto a = std::move(match.a.streamBuf);
+    auto b = std::move(match.b.streamBuf);
+    startForwardingWithPrefix(std::move(match), meta, std::move(a), std::move(b));
 }
 ```
 
@@ -3728,7 +3760,7 @@ bool Session::QueueJoin(const std::string& host, uint16_t port,
     listening = false;
     {
         std::lock_guard<std::mutex> lk(inMu);
-        remoteInputs.clear();
+        remoteInputs.clear(); consumedTick_ = 0;
     }
     lastRemoteTick = 0;
     lastLocalTick = 0;
@@ -4033,7 +4065,7 @@ bool Session::RoomCreate(const std::string& host, uint16_t port,
     connected = false;
     ready = false;
     listening = false;
-    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); }
+    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); consumedTick_ = 0; }
     lastRemoteTick = 0;
     lastLocalTick = 0;
     recvBuf.clear();
@@ -4059,7 +4091,7 @@ bool Session::RoomJoin(const std::string& host, uint16_t port,
     connected = false;
     ready = false;
     listening = false;
-    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); }
+    { std::lock_guard<std::mutex> lk(inMu); remoteInputs.clear(); consumedTick_ = 0; }
     lastRemoteTick = 0;
     lastLocalTick = 0;
     recvBuf.clear();
@@ -4500,7 +4532,7 @@ sequenceDiagram
 | `Channel::sendMuA` / `sendMuB` | 목적지 소켓 쓰기 | 소켓 단위 |
 | `WorkerGroup::mu_` + `cv_` | 활성 워커 수 | 그룹 단위 |
 | `IpAdmission::mu_` | IP별 핸드셰이크 수와 세션 수 | 프로세스 단위. 핸드셰이크 슬롯은 인증까지, 세션 슬롯은 연결이 죽을 때까지 |
-| `s_auth_cache_mu` | 성공한 token verify 캐시 | 프로세스 단위 |
+
 | `PlayerSessionLease::mu_` | 활성 ranked `player_id` 집합 | 프로세스 단위 |
 
 이 구조의 장점은 각 뮤텍스가 지키는 불변조건이 짧다는 점이다. 방 상태에는 §8.1의 gate → state mu 순서가 있고, 매치가 성립한 뒤의 데이터 경로는 주로 해당 `Channel`만 만진다. 단, 활성 계정 lease는 프로세스 전역이므로 입장 순간에는 짧은 전역 임계구역을 지난다.

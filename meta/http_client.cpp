@@ -456,8 +456,17 @@ std::optional<BotChallenge> MetaClient::start_bot_challenge(const std::string& t
     if(status)*status=r->status;
     if(r->status!=200)return std::nullopt;
     auto id=proto::find_string(r->body,"ticket");
-    auto seed=proto::find_int(r->body,"seed"), interval=proto::find_int(r->body,"input_ticks"), think=proto::find_int(r->body,"think_ticks"), minimum=proto::find_int(r->body,"min_piece_ticks");
-    if(id.size()!=32 || !seed || *seed<0 || !interval || *interval<1 || *interval>30 || !think || *think<0 || *think>180 || !minimum || *minimum<1 || *minimum>600)return std::nullopt;
+    auto seed=proto::find_uint64(r->body,"seed");
+    const auto hex=proto::find_string(r->body,"seed_hex");
+    if(!hex.empty()) {
+        uint64_t exact=0;
+        const auto end=hex.data()+hex.size();
+        const auto parsed=std::from_chars(hex.data(),end,exact,16);
+        if(hex.size()!=16 || parsed.ec!=std::errc{} || parsed.ptr!=end) return std::nullopt;
+        seed=exact;
+    }
+    auto interval=proto::find_int(r->body,"input_ticks"), think=proto::find_int(r->body,"think_ticks"), minimum=proto::find_int(r->body,"min_piece_ticks");
+    if(id.size()!=32 || !seed || !interval || *interval<1 || *interval>30 || !think || *think<0 || *think>180 || !minimum || *minimum<1 || *minimum>600)return std::nullopt;
     return BotChallenge{id,static_cast<uint64_t>(*seed),static_cast<int>(*interval),static_cast<int>(*think),static_cast<int>(*minimum)};
 }
 std::optional<BotReward> MetaClient::claim_bot_reward(const std::string& token,const std::string& ticket,const std::string& inputs,int* status,std::string* server_error) {

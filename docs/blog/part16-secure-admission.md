@@ -451,9 +451,8 @@ Origin 검사는 브라우저가 의도하지 않은 사이트에서 연결하�
 둘 경우 모든 접속이 프록시 주소의 입장 예산을 공유할 수 있다. 그 배치를 쓰려면
 신뢰할 프록시 식별과 원래 주소 전달을 별도로 구현·검증해야 한다.
 
-relay에는 게이트웨이 연결이 모두 loopback으로 보인다. 예제 서비스는
-`--loopback-only --max-sessions-per-ip 128`을 사용한다. 인터넷 주소별 제한은 게이트웨이,
-내부 총량과 기존 handshake 예산은 relay가 맡는다. 7777을 공개하면 이 분리가 깨진다.
+게이트웨이의 `--forward-client-ip`가 PROXY 헤더로 접속 주소를 전달한다. 예제 relay는
+`--loopback-only --trust-loopback-proxy`로 이 주소를 읽어 주소별 제한을 적용한다. 7777은 외부에 공개하지 않는다.
 상한은 코드의 수용 정책과 배포 설정에서 확인한다. DDoS 방어나 운영 동접 보장을 뜻하지 않는다.
 
 ## 6. 빌드와 실행 — 무엇부터 켜는가
@@ -528,12 +527,12 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
 ```bash
 # 터미널 B: 내부 게임 서버
 ./build-secure/tetris_relay_reactor --port 7777 --loops 1 --loopback-only \
-  --max-sessions-per-ip 128 --meta http://127.0.0.1:8080
+  --trust-loopback-proxy --meta http://127.0.0.1:8080
 ```
 
 ```bash
 # 터미널 C: TLS 게임 진입점
-./build-secure/tetris_wss_gateway --port 8443 --backend-port 7777 \
+./build-secure/tetris_wss_gateway --port 8443 --forward-client-ip --backend-port 7777 \
   --cert out/local-tls/cert.pem --key out/local-tls/key.pem
 ```
 

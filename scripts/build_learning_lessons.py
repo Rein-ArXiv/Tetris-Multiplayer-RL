@@ -118,6 +118,9 @@ def build() -> str:
                     raise ValueError(f"Reference not in viewer: {ref['path']}")
                 if not ref["symbol"] or "\n" in ref["symbol"] or ref["symbol"] not in (ROOT / ref["path"]).read_text():
                     raise ValueError(f"Reference symbol missing: {ref}")
+        # Keep editorial records in the manuscript, outside the public bundle.
+        item.pop("review", None)
+        item.pop("validation", None)
         lessons.append(item)
     lessons.sort(key=lambda lesson: int(lesson["id"].split("-")[1]))
     if len({x["id"] for x in lessons}) != len(lessons):

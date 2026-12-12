@@ -79,9 +79,9 @@ def root_sessions():
       assert receive(c,wire.MsgType.SEED)==seed(78);barrier(c,1200)
      else:
       send(c,wire.MsgType.SEED,seed());barrier(c,600);assert int.from_bytes(receive(c,wire.MsgType.HASH)[:4],'little')==1200
-      for bad in [seed(88,3),seed(89)[:-1],seed(90)+b'\0']:send(c,wire.MsgType.SEED,bad)
+      for bad in [seed(88,1),seed(99),seed(88,3),seed(89)[:-1],seed(90)+b'\0']:send(c,wire.MsgType.SEED,bad)
       barrier(c,1800);assert int.from_bytes(receive(c,wire.MsgType.HASH)[:4],'little')==2400
-      send(c,wire.MsgType.SEED,seed(79));barrier(c,3000)
+      send(c,wire.MsgType.GAME_OVER_CHOICE,b"\x01");send(c,wire.MsgType.SEED,seed(79));barrier(c,3000)
      assert 'SEED_SESSION_OK' in finish(p,0)[0]
    finally:cleanup(p)
  print('Actual Session: initial/rematch receiver role is complementary; malformed SEED preserves params/ready; valid rematch accepted',flush=True)

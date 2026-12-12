@@ -161,7 +161,10 @@ AccountOperation import_legacy_account(MetaClient &api) {
     }
     const auto pending = read_account_file(store.legacy_path("account-change.pending.json"));
     if (pending) {
-        auto imported = *json_input::object(*pending);
+        auto parsed = json_input::object(*pending);
+        if (!parsed || !same_server(*pending, api))
+            return failed("Older account file changed or is damaged. Original kept.");
+        auto& imported = *parsed;
         imported["api_url"] = api.baseUrl();
         if (!write_private_file(store.pending_path(), imported.dump() + "\n"))
             return failed("Could not copy pending change. Original kept.");
@@ -175,7 +178,10 @@ AccountOperation import_legacy_account(MetaClient &api) {
     }
     const auto backup = read_account_file(store.legacy_path("account-recovery.json"));
     if (backup) {
-        auto imported = *json_input::object(*backup);
+        auto parsed = json_input::object(*backup);
+        if (!parsed || !same_server(*backup, api))
+            return failed("Older account file changed or is damaged. Original kept.");
+        auto& imported = *parsed;
         imported["api_url"] = api.baseUrl();
         if (!write_private_file(store.recovery_path(), imported.dump() + "\n"))
             return failed("Could not import recovery file. Original kept.");

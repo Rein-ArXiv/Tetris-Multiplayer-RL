@@ -78,17 +78,26 @@ void register_bot_challenges(httplib::Server& svr,Database& db,
         auto ticket=secure_id();
         if(!ticket){error(res,503,"entropy_unavailable");return;}
         uint64_t seed=0;
-        std::from_chars(ticket->data(),ticket->data()+15,seed,16);
+        const auto random=secure_id();
+        if(!random || random->size()<16){error(res,503,"entropy_unavailable");return;}
+        const auto hex=random->substr(0,16);
+        const auto end=hex.data()+hex.size();
+        auto parsed=std::from_chars(hex.data(),end,seed,16);
+        if(parsed.ptr!=end || parsed.ec!=std::errc{}){error(res,503,"entropy_unavailable");return;}
         const auto now=Clock::now();
         std::lock_guard<std::mutex> lock(state->mutex);
         for(auto it=state->tickets.begin();it!=state->tickets.end();) {
             if(now-it->second.issued>std::chrono::minutes(15) || it->second.player==player->id)it=state->tickets.erase(it);
             else ++it;
         }
-        if(state->tickets.size()>=256){error(res,503,"challenge_capacity");return;}
+        if(state->tickets.size()>=256) {
+            auto oldest=std::min_element(state->tickets.begin(),state->tickets.end(),
+                [](const auto& a,const auto& b){return a.second.issued<b.second.issued;});
+            state->tickets.erase(oldest);
+        }
         state->tickets.emplace(*ticket,Ticket{player->id,seed,*entry,now});
         reply(res,200,"{\"ticket\":\""+*ticket+"\",\"seed\":"+std::to_string(seed)+
-            ",\"input_ticks\":"+std::to_string(entry->profile.inputIntervalTicks)+
+            ",\"seed_hex\":\""+hex+"\",\"input_ticks\":"+std::to_string(entry->profile.inputIntervalTicks)+
             ",\"think_ticks\":"+std::to_string(entry->profile.thinkTicks)+
             ",\"min_piece_ticks\":"+std::to_string(entry->profile.minPieceTicks)+"}");
     });
@@ -109,16 +118,19 @@ void register_bot_challenges(httplib::Server& svr,Database& db,
             std::lock_guard<std::mutex> lock(state->mutex);
             auto it=state->tickets.find(id);
             if(it==state->tickets.end() || it->second.player!=player->id){error(res,403,"unknown_challenge");return;}
+            if(Clock::now()-it->second.issued>std::chrono::minutes(15)) {
+                state->tickets.erase(it);
+                error(res,410,"challenge_expired");return;
+            }
             ticket=it->second;
         }
         auto elapsed=Clock::now()-ticket.issued;
-        if(elapsed>std::chrono::minutes(15)){error(res,410,"challenge_expired");return;}
         std::vector<uint8_t> inputs;
         if(!bot::decode_inputs(proto::find_string(req.body,"inputs_hex"),inputs)){error(res,400,"invalid_replay");return;}
         if(std::chrono::duration<double>(elapsed).count()+0.25 < inputs.size()/60.0){error(res,409,"replay_too_fast");return;}
         // One replay verification at a time. Never queue expensive jobs behind each other.
         std::unique_lock<std::mutex> worker(state->verifier,std::try_to_lock);
-        if(!worker.owns_lock()){res.set_header("Retry-After","2");error(res,429,"verifier_busy");return;}
+        if(!worker.owns_lock()){res.set_header("Retry-After","2");error(res,503,"verifier_timeout");return;}
         // Sessions were prepared at startup. Replacing a path cannot change an issued match.
         // All shared inference uses the verifier lock held above.
         auto picker=[&](const SimGame& sim,int& col,int& rot){
@@ -126,6 +138,9 @@ void register_bot_challenges(httplib::Server& svr,Database& db,
                 : ticket.opponent.model && ticket.opponent.model->Infer(sim,col,rot);
         };
         const auto result=bot::verify_result(ticket.seed,ticket.opponent.profile,inputs,picker);
+        if(result==bot::Verification::busy) {
+            res.set_header("Retry-After","2");error(res,503,"verifier_timeout");return;
+        }
         if(result==bot::Verification::policy_unavailable) {
             error(res,503,"policy_unavailable");return;
         }

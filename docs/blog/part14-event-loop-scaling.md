@@ -1909,6 +1909,7 @@ struct Channel {
     std::string match_uuid;
     uint64_t    seed = 0;
     bool        ranked = false;
+    bool        started = false;
     std::unique_ptr<relay::RankedGame> verified;
     net::ResultStatus result_status = net::ResultStatus::Unknown;
 
@@ -1926,7 +1927,7 @@ struct Channel {
     // 상대가 사라졌는데 결과 저장이 아직 도는 중이라 살아남은 쪽을 못 닫은 상태.
     // 결과 프레임을 보낸 뒤에 닫아야 하므로 continuation 이 이 표시를 보고 마무리한다.
     bool close_survivor_pending = false;
-    int  disconnect_side = 0;  // 1=A, 2=B, 0=미상 — 승패가 아니라 통지 대상 선정용
+    int  disconnect_side = 0;  // 1=A, 2=B, 0=미상
 };
 ```
 
@@ -2013,8 +2014,6 @@ room_join도 host와 code를 먼저 보관하고 송신 뒤 양쪽의 생존·Ro
 **현재 소스 발췌 — `server/reactor_relay.cpp`**
 
 ```cpp
-        // Conn은 배치 끝까지 보존되지만 Room은 송신 실패의 중첩 종료로
-        // 즉시 삭제될 수 있다. 필요한 값과 Conn만 먼저 보관한다.
         Conn* host = r->host;
         const std::string code = r->code;
         const TimePoint dl = Clock::now() + kRoomReadyWait;
@@ -2028,8 +2027,8 @@ room_join도 host와 code를 먼저 보관하고 송신 뒤 양쪽의 생존·Ro
         if (!together()) return;
         send_room_info(c, code, kStatusWaiting, 2);
         if (!together()) return;
-        if (!c->rx.empty()) on_room(c);
-        if (alive(host) && host->stage == Stage::Room && !host->rx.empty()) on_room(host);
+        if (!c->drain_then_close && !c->rx.empty()) on_room(c);
+        if (alive(host) && host->stage == Stage::Room && !host->drain_then_close && !host->rx.empty()) on_room(host);
     }
 ```
 
@@ -2125,7 +2124,7 @@ bool sendToA(Channel& ch, const std::vector<uint8_t>& frame)
 
 ```cpp
     void on_channel_peer_lost(Channel* ch) {
-        if (ch->ranked) finalize_ranked(ch);
+        if (ch->ranked && ch->started) finalize_ranked(ch);
     }
 ```
 
@@ -2467,6 +2466,7 @@ HUP/ERR는 읽기 관심을 내린 상태에서도 올 수 있어 종료 경로�
 
 ```cpp
     void on_readable(Conn* c, bool transport_error = false) {
+        if (c->drain_then_close) return;
         if (c->stage == Stage::Dead) return;
         // 같은 배치의 앞선 콜백이 Read를 내렸어도 HUP/ERR는 별도로 온다.
         // 중지 중에는 데이터를 소비하지 않되 terminal 이벤트로 스핀하지 않는다.
@@ -2858,11 +2858,10 @@ flowchart LR
 **현재 소스 발췌 — `server/reactor_relay.cpp`**
 
 ```cpp
-    // 두 연결과 경기 상태를 함께 넘긴다. 경기 내부는 한 루프가 소유하고,
-    // 전역 예산/통계/서비스의 동기화는 별도로 유지한다.
     void begin_forwarding(Channel* ch) {
         Conn* a = ch->a; Conn* b = ch->b;
         if (!a || !b) return;
+        ch->started = true;
 
         if (!shards_.empty()) {
             // 인계 실패를 부분 추출 뒤에 발견하지 않도록 소유 관계부터 확인한다.

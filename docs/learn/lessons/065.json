@@ -296,7 +296,7 @@
     },
     {
       "title": "누적 프로젝트를 빌드하고 경계를 시험한다",
-      "body": "체크포인트 65-atlas는 Font·Line·규칙·입력을 보존합니다. text/shelf.h와 renderer의 MaskTexture·GlyphAtlas·AtlasLine을 추가하고 main의 TextLine 준비를 바꿉니다. GL 함수표와 로더에는 TexSubImage2D를 추가합니다. CMake에는 atlas_demo와 shelf_contract·atlas_contract를 연결합니다.\n\natlas_demo에서 16×12 예제의 좌표를 확인하고, 게임에서는 같은 위치의 대기실·플레이 글자가 유지되는지 관찰합니다. 글자별 저장이 한 페이지로 바뀌어도 baseline=82와 높이16은 바뀌지 않습니다. 픽셀 경계는 선형 보간을 사용하므로 확대 시 nearest 이미지 경로와 다르게 보간됩니다.\n\n배치 검사는 outer 영역의 모든 셀을 표시해 겹침을 찾습니다. 거절 뒤 작은 요청을 넣어 커서 보존도 확인합니다. 업로드 검사는 일부러 unpack 설정을 바꾸거나 GL 오류를 넣어 성공 여부·자원 해제·재시도를 살펴봅니다. 전체 프로젝트의 검사는 새 저장 방식이 규칙과 입력 처리에 영향을 주지 않았는지도 함께 확인합니다.",
+      "body": "체크포인트 65-atlas는 Font·Line·규칙·입력을 보존합니다. text/shelf.h와 renderer의 MaskTexture·GlyphAtlas·AtlasLine을 추가하고 main의 TextLine 준비를 바꿉니다. GL 함수표와 로더에는 TexSubImage2D를 추가합니다. CMake에는 atlas_demo와 shelf_contract·atlas_contract를 연결합니다.\n\natlas_demo에서 16×12 예제의 좌표를 확인하고, 게임에서는 같은 위치의 대기실·플레이 글자가 유지되는지 관찰합니다. 글자별 저장이 한 페이지로 바뀌어도 baseline=82와 높이 16은 바뀌지 않습니다. 픽셀 경계는 선형 보간을 사용하므로 확대 시 nearest 이미지 경로와 다르게 보간됩니다.\n\n배치 검사는 outer 영역의 모든 셀을 표시해 겹침을 찾습니다. 거절 뒤 작은 요청을 넣어 커서 보존도 확인합니다. 업로드 검사는 일부러 unpack 설정을 바꾸거나 GL 오류를 넣어 성공 여부·자원 해제·재시도를 살펴봅니다. 전체 프로젝트의 검사는 새 저장 방식이 규칙과 입력 처리에 영향을 주지 않았는지도 함께 확인합니다.",
       "codes": [
         {
           "label": "빌드와 실행",

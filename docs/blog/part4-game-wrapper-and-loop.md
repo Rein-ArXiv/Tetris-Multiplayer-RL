@@ -176,7 +176,7 @@ private:
     AudioHandle sndClear   = 0;
     AudioHandle sndDrop    = 0;
     AudioHandle sndGarbage = 0;
-    bool audioInitCalled = false;
+    bool audioAcquired = false;
     bool musicUser = false;
 };
 ```
@@ -212,8 +212,8 @@ Game::Game(uint64_t seed)
     cellColors = presentation_palette(GetCellColors());
 
     // 오디오 초기화 (참조 카운팅 -- 멀티플레이에서 두 번 호출해도 안전)
-    audioInitCalled = true;
-    if (audio_init())
+    audioAcquired = audio_init();
+    if (audioAcquired)
     {
         sndRotate  = audio_load_sound("Sounds/rotate.mp3");
         sndClear   = audio_load_sound("Sounds/clear.mp3");
@@ -225,7 +225,7 @@ Game::Game(uint64_t seed)
         if (sharedMusic != 0) {
             ++sharedMusicUsers;
             musicUser = true;
-            audio_play_music(sharedMusic);
+            if (sharedMusicUsers == 1) audio_play_music(sharedMusic);
         }
     }
 }
@@ -257,7 +257,7 @@ Part 4 체크포인트에서는 `cellColors = GetCellColors();` 까지만 필요
 | `bool& gameOver`, `int& score` | `sim` 내부를 가리키는 별칭 — 소유 아님 | — | Part 4 |
 | `AudioHandle sndRotate/sndClear/sndDrop/sndGarbage` | 인스턴스별 SFX 핸들 | 생성자~소멸자 | Part 5 |
 | `bool musicUser` + 익명 네임스페이스 `sharedMusic` / `sharedMusicUsers` | **인스턴스 간 공유** BGM 참조 카운트 | 마지막 `Game` 소멸까지 | Part 5 |
-| `bool audioInitCalled` | `audio_shutdown()` 을 부를 자격 표시 | 생성자~소멸자 | Part 5 |
+| `bool audioAcquired` | `audio_shutdown()` 을 부를 자격 표시 | 생성자~소멸자 | Part 5 |
 
 마지막 세 줄이 중요하다. Net/BotSingle 모드에서는 `Game` 이 **두 개** 살아 있다. BGM 을 인스턴스마다 틀면 같은 곡이 두 번 겹쳐 나온다. 그래서 음악만 익명 네임스페이스의 `sharedMusic` + `sharedMusicUsers` 참조 카운트로 승격돼 있고, SFX 는 인스턴스마다 따로 로드한다. `Game::~Game()` 이 카운트를 내려 마지막 사용자가 음악과 백엔드를 정리한다. 일부 파일 로드가 실패하면 해당 효과음만 무음이 되며, 이미 얻은 핸들과 공유 카운트는 같은 소멸 경로로 회수된다. `Game`은 규칙 값과 별도로 장치 자원의 소유권과 해제 시점을 관리한다.
 
@@ -856,7 +856,7 @@ Save는 입력 마스크와 개수를 검증한 뒤 파일을 열고, 쓰기·fl
 
 ```cpp
 enum class AppMode {
-    Menu, ConnectInput, Single, BotSingle, BotSelect, Net, Settings, Customize, Account,
+    Menu, Single, BotSingle, BotSelect, Net, Settings, Customize, Account,
     // Section D — 커스텀 룸 경로. 릴레이 주소는 CLI 기본값 사용이라
     // 별도 IP 입력 화면(이전의 MatchmakingAddr / RoomRelay)은 제거됨.
     RoomLobby,    // Create / Join 선택 (+ Join 시 코드 입력)
@@ -897,7 +897,7 @@ stateDiagram-v2
     Settings --> Menu: ESC
     Menu --> [*]: MenuAction = Quit
 
-    ConnectInput --> Net: --connect CLI 경로
+    [*] --> Net: --connect CLI 경로
 ```
 
 현재 메뉴는 싱글플레이, 봇, relay 큐·룸, 꾸미기, 설정, 종료 동작을 제공한다(`src/main.cpp`). 이 체크포인트는 싱글플레이와 종료로 메인 루프 전환을 검증한다. 완성형은 `MenuItem { label, action }` 배열과 `MenuAction` switch를 사용하므로 표시 순서를 바꿔도 dispatch가 다른 화면을 가리키지 않는다. 메뉴 렌더와 선택 규칙은 부록 D의 한 경계에 모여 있다.
@@ -1263,7 +1263,6 @@ Game은 오디오 백엔드가 살아 있는 동안 효과음 핸들을 해제�
 **현재 소스 발췌 — `src/main.cpp`**
 
 ```cpp
-    // Join socket work and release Game-owned audio while backends still exist.
     session.Close();
     gameSingle.reset();
     gameLocal.reset();
@@ -1277,6 +1276,7 @@ Game은 오디오 백엔드가 살아 있는 동안 효과음 핸들을 해제�
     image_unload(iconBot);
     renderer_shutdown();
     platform_shutdown();
+    if (publicIpTask.valid()) publicIpTask.wait();
     net::net_shutdown();
 ```
 
@@ -2144,8 +2144,8 @@ flowchart TB
             const char* line1 = nullptr;
             const char* line2 = nullptr;
             if (app == AppMode::Net) {
-                line1 = "나가면 패배로 기록됩니다.";
-                line2 = "게임은 상대방이 계속 진행합니다.";
+                line1 = "상대방과의 연결이 종료됩니다.";
+                line2 = "미완료 경기는 보상이 없습니다.";
             } else {
                 line1 = "현재 게임이 중지됩니다.";
                 line2 = "";
@@ -2183,6 +2183,9 @@ flowchart TB
                 // Net: 세션 종료 → 상대에게 단절 전달 → 메뉴로. 단절만으로 패배를 기록하지 않는다.
                 if (app == AppMode::Net) {
                     session.Close();
+                    gameOverState = GameOverState::None;
+                    gameOverTimer = 0;
+                    localInputs.clear(); localTickNext = 0; simTick = 0;
                     netMode = false; isHost = false; queueMode = false;
                     gameLocal.reset();
                     gameRemote.reset();

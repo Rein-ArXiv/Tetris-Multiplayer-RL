@@ -1486,9 +1486,11 @@ inline std::optional<Json> object(const std::string &body) {
 **현재 소스 발췌 — `meta/protocol.h`**
 
 ```cpp
-// Fields are read only from a fully validated top-level JSON object.
 inline std::string find_string(const std::string& body, const char* key) {
     return json_input::string(body, key);
+}
+inline std::optional<uint64_t> find_uint64(const std::string& body, const char* key) {
+    return json_input::unsigned_integer(body, key);
 }
 inline std::optional<int64_t> find_int(const std::string& body, const char* key) {
     return json_input::integer(body, key);
@@ -1541,13 +1543,15 @@ inline void json_post(httplib::Server &server, const std::string &path, httplib:
 |---|---|---|---|
 | `GET /healthz` | HTTP 응답 probe (DB 준비 상태 별도) | `{"ok":true}` | — |
 | `POST /v1/guest` | client | player_id/token/elo/bp/xp/level/icon | 500 `entropy_unavailable`, 500 `register_failed` |
-| `POST /v1/auth/verify` | client · relay | player_id/username/elo/bp/xp/level/icon | 400 `bad_request`, 404 `unknown_token` |
+| `POST /v1/auth/verify` | client | player_id/username/elo/bp/xp/level/icon | 400 `bad_request`, 404 `unknown_token` |
 | `GET /v1/icons/catalog` | client | id/name/price_bp/default_owned 배열 | — |
 | `POST /v1/icons/buy` | client | 갱신된 auth 응답 | 400 `bad_request`·`invalid_icon`, 402 `insufficient_bp`, 404 `unknown_token`, 409 `already_owned`, 500 `db_error` |
 | `POST /v1/icons/select` | client | 갱신된 auth 응답 | 400 `bad_request`·`invalid_icon`, 403 `not_owned`, 404 `unknown_token`, 500 `db_error` |
-| `POST /v1/matches` | relay 전용 | match_id + 양쪽 `elo_before/after/delta` | 400 `bad_request`, 403 `forbidden`, 500 `save_failed` |
+| `POST /v1/matches` | relay 전용 | match_id + 양쪽 `elo_before/after/delta` | 400 `bad_request`, 403 `forbidden`, 409 `match_conflict`, 500 `save_failed` |
 | `GET /v1/leaderboard?limit=N` | client · web | rank/player_id/username/elo/wins/losses/level 배열 | 성공 200(빈 배열 포함), 조회 실패 503 |
-| 모든 `/v1/*` | 브라우저 | `OPTIONS` → 204 + CORS 헤더 | — |
+| `POST /v1/game-tickets` | client | 1회용 티켓 | 게스트 발급과 각각 IP당 60초에 10회 |
+| `POST /v1/game-tickets/consume` | relay | 티켓 검증 및 소비 | 릴레이 인증 필요 |
+| `/v1/leaderboard`, `/healthz` | 브라우저 | 공개 조회 경로만 CORS 허용 | — |
 | (전역) | — | — | 429 `rate_limited` |
 
 모든 실패 응답은 `{"error":"...","reason":"..."}` 형태다(`reason` 은 선택). `error` 는 기계가 분기하는 안정된 식별자이고, `reason` 은 사람이 읽는 설명이다. **클라이언트는 `reason` 문자열로 분기하면 안 된다** — 그것은 언제든 바뀔 수 있다.
@@ -1741,7 +1745,7 @@ inline void json_post(httplib::Server &server, const std::string &path, httplib:
 **현재 소스 발췌 — `meta/api_server.cpp`**
 
 ```cpp
-res.set_header("Cache-Control", "no-store");
+            res.set_header("Cache-Control", "no-store");
             auto rows = db_.leaderboard(limit);
             if (!rows) {
                 set_json(res, 503, proto::error_json("leaderboard_unavailable"));
@@ -1754,6 +1758,7 @@ res.set_header("Cache-Control", "no-store");
                 out.push_back({ r.player_id, r.username, r.elo, r.wins,
                                 r.losses, r.xp });
             }
+            res.set_header("Access-Control-Allow-Origin", "*");
             set_json(res, 200, proto::leaderboard_response(out));
 ```
 
@@ -1775,7 +1780,7 @@ res.set_header("Cache-Control", "no-store");
     svr.set_payload_max_length(64 * 1024);
 
     std::mutex budget_mu;
-    RequestBudget requests, guests, botStarts, gameStarts, accountChanges;
+    RequestBudget relayRequests, publicRequests, guests, botStarts, gameStarts, accountChanges;
     GameTickets gameTickets;
     // Guests create durable rows: give them a separate, much smaller budget.
     svr.set_pre_routing_handler(
@@ -1787,7 +1792,7 @@ res.set_header("Cache-Control", "no-store");
             const std::string ip = rate_limit_key(req, trust_loopback_proxy_);
             std::lock_guard<std::mutex> lk(budget_mu);
             int retry = 1;
-            bool allowed = requests.allow((trustedRelay ? "relay:" : "public:") + ip,
+            bool allowed = (trustedRelay ? relayRequests : publicRequests).allow(ip,
                                           now, trustedRelay ? 512 : 60, 1);
             if (allowed && req.method == "POST" && req.path == "/v1/guest") {
                 allowed = guests.allow(ip, now, 10, 60);
@@ -1846,18 +1851,15 @@ pre-routing은 본문을 읽기 전에 실행되므로, 429를 만든 시점에�
 ```cpp
 std::string rate_limit_key(const httplib::Request& req, bool trust_proxy)
 {
-    const bool local = req.remote_addr == "127.0.0.1" || req.remote_addr == "::1";
-    if (trust_proxy && local) {
-        std::string ip = req.get_header_value("X-Forwarded-For");
-        const auto comma = ip.rfind(',');
-        if (comma != std::string::npos) ip.erase(0, comma + 1);
-        const auto b = ip.find_first_not_of(" \t");
-        const auto e = ip.find_last_not_of(" \t");
-        if (b != std::string::npos && e - b < 64) return ip.substr(b, e - b + 1);
+    // httplib stores fields in an unordered_multimap. Duplicate fields have
+    // no portable wire order, so require a single proxy-generated field.
+    if (trust_proxy && core::is_loopback(req.remote_addr) &&
+        req.get_header_value_count("X-Forwarded-For") == 1) {
+        auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
+        if (!ip.empty()) return core::ip_bucket_from_text(ip);
     }
-    return req.remote_addr;
+    return core::ip_bucket_from_text(req.remote_addr);
 }
-
 ```
 
 예전에는 loopback 요청이면 `CF-Connecting-IP`부터 읽었다. 그러나 일반 프록시가
@@ -1996,8 +1998,10 @@ sequenceDiagram
     Note over C,M: 토큰 축 — "나는 누구인가"
     C->>M: POST /v1/auth/verify {token}
     M-->>C: 200 player_id/elo/bp/xp/icon
-    C->>R: QUEUE_JOIN [tok_len][token]
-    R->>M: POST /v1/auth/verify {token}
+    C->>M: POST /v1/game-tickets (계정 인증)
+    M-->>C: gt1.* (1회용)
+    C->>R: QUEUE_JOIN [len][ticket]
+    R->>M: POST /v1/game-tickets/consume + X-Relay-Secret
     M-->>R: 200 player_id/elo/icon
 
     Note over C,M: 게임 진행 — relay 는 바이트만 전달
@@ -2007,7 +2011,7 @@ sequenceDiagram
     R->>R: 입력 시뮬레이션의 종료 결과 확인
     R->>M: POST /v1/matches + X-Relay-Secret
     M-->>R: 200 match_id + 양쪽 delta
-    R-->>C: MATCH_RESULT (before/after/delta)
+    R-->>C: MATCH_RESULT (before/after/delta/status, 13B)
 ```
 
 secret 이 유출되면 무엇이 가능한가. 유출자는 **임의의 player_id 쌍에 대해 임의의 결과를 기록**할 수 있다. RP 를 원하는 대로 올리거나 내리고, 존재하지 않는 매치를 `matches` 테이블에 남길 수 있다. 반면 할 수 없는 것도 있다 — 토큰을 알아낼 수는 없고(`/v1/matches` 응답에 토큰이 없다), 아이콘을 사거나 계정 정보를 읽을 수는 없다(그쪽은 토큰 축이다). 피해는 RP 무결성에 한정된다.
@@ -3074,11 +3078,15 @@ inline const char *result_status_text(ResultStatus status) {
       return row.username || `Guest ${row.player_id}`;
     }
 
+    let latestRequestSeq = 0;
     async function loadLeaderboard() {
+      const seq = ++latestRequestSeq;
       try {
         const response = await fetch('/v1/leaderboard?limit=50', { cache: 'no-store' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
+        if (seq !== latestRequestSeq) return;
+        if (!Array.isArray(data)) throw new Error("Invalid leaderboard");
         rows.replaceChildren();
         for (const row of data) {
           const tr = document.createElement('tr');
@@ -3095,6 +3103,7 @@ inline const char *result_status_text(ResultStatus status) {
         status.className = 'status';
         status.textContent = `Updated ${new Date().toLocaleTimeString()}`;
       } catch (err) {
+        if (seq !== latestRequestSeq) return;
         status.className = 'status error';
         status.textContent = 'Ranking unavailable';
       }
@@ -3128,7 +3137,7 @@ same-origin 을 택한 덕에 CORS 문제가 사라지고, meta 포트를 외부
 | SQLite 컬럼 | `players.elo`, `elo_history.elo_before/after/delta` | RP |
 | JSON 필드 | `"elo"`, `"elo_before"`, `"elo_after"`, `"delta"` | RP |
 | C++ 멤버 | `Player::elo`, `AuthInfo::elo`, `myElo`, `playerA_elo` | RP |
-| wire `MATCH_RESULT` | `int32` × 3 (before / after / delta) | RP |
+| wire `MATCH_RESULT` | `int32` × 3 (before / after / delta) + 상태 1바이트 | RP, 총 13바이트 |
 | UI 문자열 | `"RP 128"` | RP |
 
 이름을 일부만 `rp` 로 바꾸면 구 DB 와 구 클라이언트가 동시에 깨진다. 프로토콜 버전을 올릴 때까지는 내부 이름을 유지하고 **UI 문자열만** `RP` 를 쓴다. `meta/elo.h` 의 마지막 주석이 이 규칙을 명시한다.

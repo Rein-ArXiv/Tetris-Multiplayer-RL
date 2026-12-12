@@ -5,7 +5,7 @@
 
 // 메시지 프레이밍: TCP 스트림에서 메시지 경계 구분
 // 프레임 구조: [LEN:2][TYPE:1][PAYLOAD:LEN-1][CHECKSUM:4]
-// 상세: ARCHITECTURE.md §7.2 (MsgType 표) 및 §11/§12 (메타 + 랭킹 흐름)
+// 상세: docs/blog/part6-lockstep-networking.md
 
 namespace net {
 

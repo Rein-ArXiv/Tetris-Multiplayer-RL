@@ -935,6 +935,8 @@ void Session::Close() {
         listenSock = TcpSocket{};
     }
     connected = false; ready = false; listening = false;
+    isPeerClient_ = false;
+    ClearGameOverChoices();
     roomState_.store(RoomState::Idle);
     roomPeerCount_.store(0);
     {
@@ -1006,22 +1008,19 @@ lockstep 의 INPUT 프레임은 `[from:4][cnt:2][inputs:cnt]` 다 ([Part 6](./pa
             const uint32_t from = batch.first_tick;
             const uint16_t cnt = batch.count;
             const uint8_t* arr = batch.masks;
-            // [보안] 신뢰할 수 없는 피어의 INPUT 처리:
-            //  - remoteInputs 무한 증가로 인한 메모리 고갈을 막기 위해 누적 크기를 제한.
-            //  - tick 래핑/원거리 tick 주입으로 인한 desync 를 막기 위해 현재 수신
-            //    지점(lastRemoteTick) 기준 윈도우를 벗어난 tick 은 폐기.
-            constexpr size_t   kMaxRemoteInputs = 8192;  // 버퍼링 가능한 최대 tick 수
-            constexpr uint32_t kMaxTickWindow   = 4096;  // 현재 지점 대비 허용 거리(과거/미래)
+            // Only simulation progress advances the admission window.
+            constexpr uint32_t kMaxRemoteInputs = 8192;
             {
                 std::lock_guard<std::mutex> lk(inMu);
-                const uint32_t cur = lastRemoteTick.load();
+                const auto eligible = [&](uint32_t tick) {
+                    return tick >= consumedTick_ && tick - consumedTick_ <= kMaxRemoteInputs;
+                };
                 // Check all eligible new keys before applying this batch. Partial
                 // admission could ACK beyond an input we silently dropped.
                 size_t newEntries = 0;
                 for (uint16_t i = 0; i < cnt; ++i) {
                     const uint32_t tick = from + i;
-                    const uint32_t dist = (tick >= cur) ? (tick - cur) : (cur - tick);
-                    if (dist <= kMaxTickWindow && remoteInputs.find(tick) == remoteInputs.end())
+                    if (eligible(tick) && remoteInputs.find(tick) == remoteInputs.end())
                         ++newEntries;
                 }
                 if (newEntries > kMaxRemoteInputs - remoteInputs.size()) {
@@ -1032,8 +1031,7 @@ lockstep 의 INPUT 프레임은 `[from:4][cnt:2][inputs:cnt]` 다 ([Part 6](./pa
                 }
                 for (uint16_t i=0;i<cnt;++i) {
                     const uint32_t tick = from + i;
-                    const uint32_t dist = (tick >= cur) ? (tick - cur) : (cur - tick);
-                    if (dist > kMaxTickWindow) continue;  // 윈도우 밖(가비지/래핑) 폐기
+                    if (!eligible(tick)) continue;  // 윈도우 밖(가비지/래핑) 폐기
                     remoteInputs.emplace(tick, arr[i]);
                     if (tick > lastRemoteTick) lastRemoteTick = tick;
                 }
@@ -1048,8 +1046,8 @@ lockstep 의 INPUT 프레임은 `[from:4][cnt:2][inputs:cnt]` 다 ([Part 6](./pa
 세 겹이다.
 
 - **메시지 전체** — 헤더6바이트·양수 count·정확한 남은 길이·모든 알려진 입력 비트·래핑 없는 틱 구간을 확인한다. 이 검사가 끝나기 전에 큐에 일부를 적용하지 않는다.
-- **`kMaxTickWindow` (4096)** — 현재 수신 지점 `cur` 에서 과거/미래로 4096 tick 을 벗어난 tick 은 폐기한다. 배치의 래핑은 앞선 구간 검사가 막고, 거리 검사는 이미 유효한 틱의 현재 지점 대비 거리를 제한한다. 덧셈이 먼저 래핑해 작은 값이 되면 거리만으로는 막을 수 없다.
-- **`kMaxRemoteInputs` (8192)** — `remoteInputs` 맵의 크기를 8192 로 제한한다. 이미 포화 상태에서 *새* tick 을 추가하려는 시도는 버린다(기존 tick은 emplace가 유지).
+- **입력 범위** — 시뮬레이션이 소비하는 틱을 기준으로 `[consumedTick_, consumedTick_ + 8192]`만 받아들인다. 수신 최댓값이 커져도 기준은 움직이지 않는다. 소비한 과거 입력은 정리한다.
+- **`kMaxRemoteInputs` (8192)** — 새 키가 모두 들어갈지 먼저 검사한다. 공간이 부족하면 배치를 일부만 반영하지 않고 거부한다.
 
 ### 8.2 느린 수신자에 대한 송신 시간 제한
 
@@ -1321,17 +1319,29 @@ graph TB
 #
 # /srv/tetris/www 에 web/ranking/index.html 을 배치한다. public TLS 는 tunnel 이
 # 담당하므로 Caddy 는 loopback HTTP 만 듣는다.
-127.0.0.1:8088 {
+{
+    servers {
+        trusted_proxies static 127.0.0.1/32 ::1/128
+        client_ip_headers CF-Connecting-IP X-Forwarded-For
+        trusted_proxies_strict
+    }
+}
+http://127.0.0.1:8088 {
+    bind 127.0.0.1
     encode zstd gzip
 
     root * /srv/tetris/www
 
     handle /v1/* {
-        reverse_proxy 127.0.0.1:8080
+        reverse_proxy 127.0.0.1:8080 {
+            header_up X-Forwarded-For {client_ip}
+        }
     }
 
     handle /healthz {
-        reverse_proxy 127.0.0.1:8080
+        reverse_proxy 127.0.0.1:8080 {
+            header_up X-Forwarded-For {client_ip}
+        }
     }
 
     handle {
@@ -1373,16 +1383,14 @@ ingress:
 ```cpp
 std::string rate_limit_key(const httplib::Request& req, bool trust_proxy)
 {
-    const bool local = req.remote_addr == "127.0.0.1" || req.remote_addr == "::1";
-    if (trust_proxy && local) {
-        std::string ip = req.get_header_value("X-Forwarded-For");
-        const auto comma = ip.rfind(',');
-        if (comma != std::string::npos) ip.erase(0, comma + 1);
-        const auto b = ip.find_first_not_of(" \t");
-        const auto e = ip.find_last_not_of(" \t");
-        if (b != std::string::npos && e - b < 64) return ip.substr(b, e - b + 1);
+    // httplib stores fields in an unordered_multimap. Duplicate fields have
+    // no portable wire order, so require a single proxy-generated field.
+    if (trust_proxy && core::is_loopback(req.remote_addr) &&
+        req.get_header_value_count("X-Forwarded-For") == 1) {
+        auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
+        if (!ip.empty()) return core::ip_bucket_from_text(ip);
     }
-    return req.remote_addr;
+    return core::ip_bucket_from_text(req.remote_addr);
 }
 ```
 
@@ -1560,7 +1568,7 @@ User=tetris
 Group=tetris
 WorkingDirectory=/opt/tetris
 EnvironmentFile=/etc/tetris/meta.env
-ExecStart=/opt/tetris/tetris_meta --db /srv/tetris/db/tetris.db --http 127.0.0.1:8080
+ExecStart=/opt/tetris/tetris_meta --db /srv/tetris/db/tetris.db --trust-loopback-proxy --http 127.0.0.1:8080
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
@@ -1875,7 +1883,7 @@ meta+relay 통합 테스트는 `build/`, `build-relay/`, `build-meta/` 를 자�
 - `net/socket.cpp` `net_init()` 의 `SIGPIPE` `SIG_IGN` + POSIX `send` 의 `MSG_NOSIGNAL` — 끊긴 피어에 써도 프로세스가 죽지 않음.
 - `net/socket.h` 의 `shared_ptr<NativeSocket>` 기반 `TcpSocket` — fd 재사용 경합(교차 연결 데이터 유출) 제거. `tcp_close` = shutdown-only, 실제 close 는 RAII 단일 호출.
 - `net/session.cpp` `Close()` 의 shutdown → join → reset 순서 + `sockMu_` 로 shared_ptr 멤버 직렬화 + 세션 재사용 대비 큐 전체 초기화.
-- `net/session.cpp` INPUT 프레임 바운드 검증(`kMaxTickWindow`/`kMaxRemoteInputs` + 페이로드 경계) + `tcp_send_all` 5초 slow-loris 타임아웃.
+- `net/session.cpp` INPUT 프레임 바운드 검증(`consumedTick_`/`kMaxRemoteInputs` + 페이로드 경계) + `tcp_send_all` 5초 slow-loris 타임아웃.
 - 단계 전환의 잔여 TCP stream 인계, queue lobby 64 KiB 와 CHAT 256개 상한.
 - `WorkerGroup` 의 상한(연결 256 / relay 512), 생성 실패 rollback, callback 예외 격리, lock 보유 중 notify, 종료 drain. 회귀는 `test_relay_sigterm_drains_active_match`.
 - 첫 프레임 5초, peer IP별 핸드셰이크 예산과 연결 수명 동안 유지되는 세션 예산의 분리(`IpAdmission`, 후자는 `--max-sessions-per-ip` 로 조절), listen backlog 256, 양 플랫폼 15초/5초로 정합한 TCP keepalive, 매치 방향별 15초 idle·64KiB/s 경계.

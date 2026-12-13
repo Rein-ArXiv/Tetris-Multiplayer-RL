@@ -21,7 +21,6 @@ main은 mapping을 run_session에서 보관하고 각 프레임 layout/input을 
 root는 정수 논리좌표와 최신 마우스사건 위치를 제공한다. 학습은 연속논리좌표와
 최초press 위치를 보관한다. root Win32 버튼 사건에서도 위치를 갱신하도록 수정했다.
 rootSDL은 window 기반 1:1 전제이며 별도 drawable 조회/크기 변경 취소는 학습의 계약이다.
-FrameMapping은 OS 원자 조회나 이벤트별 배치 이력을 보장하지 않는다.
 
 ## 검증 기준
 

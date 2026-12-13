@@ -7,10 +7,9 @@
 // Policy: every voice applies its own gain and truncates toward zero per
 // scalar BEFORE the integer sum. Because each voice contributes a fixed
 // integer amount for the block, the integer total does not depend on the
-// order the voices are summed in. The final clamp to int16 happens exactly
-// once, after all voices. This is not a claim that floating-point summation
-// is generally associative; it is the per-voice integer truncation plus
-// integer accumulation that makes the fixed contributions order-independent.
+// order the voices are summed in. Per-voice integer truncation followed by
+// integer accumulation keeps voice contributions order-independent, with a
+// single clamp to int16 after summing all voices.
 
 #include <cmath>
 #include <cstddef>

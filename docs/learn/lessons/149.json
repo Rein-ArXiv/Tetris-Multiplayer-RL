@@ -259,7 +259,7 @@
       ],
       "reference": {
         "path": "src/sim_game.cpp",
-        "symbol": "SimGame::StateHash",
+        "symbol": "uint64_t SimGame::StateHash() const",
         "invariant": "Python에서 규칙을 다시 쓰지 않고 C++ 상태 전이를 호출한다. 소유권·복사·참조·호출 단위를 명시한다.",
         "mayDiffer": "학습 Session은 누적 Round의 한 틱을 호출하며 grid는 중첩 list 복사다. 현재 SimGame은 NumPy grid와 내부 블록 참조, 별도의 placement/frame API를 제공한다. 두 구현의 정규 상태 형식도 다르다."
       }

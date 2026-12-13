@@ -245,7 +245,7 @@
         "path": "deploy/systemd/tetris-meta.service",
         "symbol": "ExecStart=",
         "invariant": "실행 인자·상태 위치·권한·재시작 정책을 운영자가 확인할 수 있게 드러낸다.",
-        "mayDiffer": "학습의 단일 자식 보조와 운영 서비스 관리자는 규모와 책임이 다릅니다. 학습용 코드를 공용 서버 관리자로 그대로 간주하지 않습니다."
+        "mayDiffer": "학습의 단일 자식 보조와 운영 서비스 관리자는 규모와 책임이 다릅니다."
       },
       "codes": [
         {

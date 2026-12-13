@@ -32,7 +32,7 @@
         {
           "kind": "scope",
           "title": "모델은 체크리스트보다 좁고 구체적이다",
-          "body": "[OWASP 위협 모델링 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)는 시스템을 이해하고 위협·대응·검토를 연결하도록 안내합니다. 여기서는 경기 입력이라는 경계를 먼저 구현합니다. 이 작은 실습의 통과를 서비스 전체의 보안 판정으로 확대하지 않습니다."
+          "body": "[OWASP 위협 모델링 가이드](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)는 시스템을 이해하고 위협·대응·검토를 연결하도록 안내합니다. 여기서는 경기 입력이라는 경계를 먼저 구현합니다."
         }
       ]
     },

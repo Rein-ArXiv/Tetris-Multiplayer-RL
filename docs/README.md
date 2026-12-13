@@ -13,7 +13,7 @@
 이 저장소의 문서는 **현재 코드**, **운영 절차**, **구현 과정**을 구분한다.
 처음에는 아래 순서대로 읽고, 필요한 주제만 상세 문서에서 찾는 것이 가장 빠르다.
 
-## 지금 다시 빌드하고 출시를 준비한다면
+## 빌드·배포 핵심 문서
 
 1. [처음 켜는 순서](start-here.md) — 설치, 빌드, 서버 시작, 오류 확인.
 2. [아이콘·폰트·블록을 고칠 곳](customization.md) — 설정 변경과 규칙 변경 구분.
@@ -23,9 +23,7 @@
 6. [서버 경기 판정과 실패 상태](blog/part18-authoritative-results.md) — PvP 입력 검증·결과 사유·역할 분리.
 7. [이번 폴리싱 검증 기록](polish-validation.md) — 실제 통과한 검사와 미검증 범위.
 
-운영 전제는 **Mac 하드웨어의 Linux 주 서버, Windows 예비 서버**다.
-이전 문서의 Linux relay + Android/Termux meta 구성은 가능한 별도 배치 예시다.
-웹 폴더는 랭킹 페이지이며, 브라우저 게임은 아직 구현하지 않았다.
+주 운영 환경은 Linux 서버(`tetris_relay_reactor` + `tetris_wss_gateway` + `tetris_meta`)이며, Windows 서버로도 동일하게 이전할 수 있다. `web/ranking/`은 공개 리더보드 웹 페이지다.
 
 구현 원리를 공부하려면 [블로그 목차](blog/README.md)의 Part별 의존 순서를 따른다.
 이미 있는 코드를 실행하려고 Part 0부터 다시 구현할 필요는 없다.

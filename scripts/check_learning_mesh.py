@@ -1,4 +1,4 @@
-"""Check CPU vertex data, without claiming a GPU upload or window display."""
+"""Check CPU-side vertex data layout and buffer generation."""
 from pathlib import Path
 import json
 import subprocess

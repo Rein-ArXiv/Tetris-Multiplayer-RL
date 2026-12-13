@@ -24,5 +24,4 @@ capture는기존파일을덮어쓰지않습니다. check는기준을수정하지
 기준채택전작은규칙사례·입력·형식·환경을검토합니다.
 
 규칙라벨checkpoint-52/1과바이트LRND/1은고정학습계약입니다. 태그만으로빌드출처를
-보장하지않으며실제기록의revision/컴파일러/환경근거를별도로남겨야합니다.
 전체검증: `python3 scripts/check_learning_golden.py` (루트Python검사에는.venv의pytest/pybind11사용).

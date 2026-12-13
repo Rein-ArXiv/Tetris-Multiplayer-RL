@@ -8,8 +8,7 @@
 
 namespace study_meta {
 
-// Fixed study policy version 1 BP awards.
-// These are study defaults, not production balance values.
+// Policy version 1 BP award table.
 struct Awards {
   int a;
   int b;

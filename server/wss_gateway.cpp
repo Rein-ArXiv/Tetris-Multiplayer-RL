@@ -40,19 +40,22 @@ struct Limits {
 struct SlotLease {
     Limits& limits;
     std::string key;
-    SlotLease(Limits& l, const std::string& ip): limits(l), key(core::ip_bucket_from_text(ip)) {
-        ++limits.perIp[key];
+    SlotLease(Limits& l, const std::string& ip, bool deferIp = false)
+        : limits(l), key(deferIp ? std::string{} : core::ip_bucket_from_text(ip)) {
+        if(!key.empty()) ++limits.perIp[key];
         ++limits.total;
     }
     SlotLease(const SlotLease&) = delete;
     void release() {
+        if(key.empty()) return;
         auto it=limits.perIp.find(key);
         if(it!=limits.perIp.end() && --it->second==0) limits.perIp.erase(it);
+        key.clear();
     }
     bool transfer(const std::string& ip) {
         auto next=core::ip_bucket_from_text(ip);
         if(next.empty())return false;
-        if(next==key)return true;
+        if(!key.empty() && next==key)return true;
         auto& count=limits.perIp[next];
         if(count>=16)return false;
         ++count;
@@ -119,10 +122,14 @@ class Connection : public std::enable_shared_from_this<Connection> {
                 const auto& req=self->request_.get();
                 if(self->limits_.trustProxy && core::is_loopback(self->ip_)) {
                     std::string forwarded;
-                    for(const auto& field:req)
-                        if(beast::iequals(field.name_string(),"X-Forwarded-For"))
+                    size_t xffCount=0;
+                    for(const auto& field:req) {
+                        if(beast::iequals(field.name_string(),"X-Forwarded-For")) {
+                            ++xffCount;
                             forwarded=core::forwarded_address(std::string(field.value()));
-                    if(!self->lease_.transfer(forwarded)){self->close();return;}
+                        }
+                    }
+                    if(xffCount!=1 || !self->lease_.transfer(forwarded)){self->close();return;}
                     self->ip_=std::move(forwarded);
                 }
                 const std::string origin(req[http::field::origin]);
@@ -160,7 +167,7 @@ class Connection : public std::enable_shared_from_this<Connection> {
 public:
     Connection(tcp::socket socket,asio::ssl::context& tls,Limits& limits,std::string ip,unsigned short port)
         :ws_(std::move(socket),tls),backend_(ws_.get_executor()),deadline_(ws_.get_executor()),
-         limits_(limits),lease_(limits,ip),ip_(std::move(ip)),port_(port) {
+         limits_(limits),lease_(limits,ip,limits.trustProxy && core::is_loopback(ip)),ip_(std::move(ip)),port_(port) {
         request_.header_limit(8192);request_.body_limit(0);
     }
     void run() {
@@ -216,6 +223,8 @@ int main(int argc,char** argv) {
             } else throw std::runtime_error("unknown option");
         }
         if(cert.empty() || key.empty())throw std::runtime_error("TLS certificate and private key are required");
+        if(limits.trustProxy && !core::is_loopback(bind))
+            throw std::runtime_error("--trust-loopback-proxy requires a loopback --bind address");
         asio::ssl::context tls(asio::ssl::context::tls_server);
         asio::io_context io;
         SSL_CTX_set_min_proto_version(tls.native_handle(),TLS1_2_VERSION);

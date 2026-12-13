@@ -18,7 +18,7 @@ out/study-146/notice_probe --epoll
 - result_notice_contract.cpp: 상태/잘못된 조합·모든 사유 바이트·길이/키·FIFO/기한/예산.
 - notice_probe.cpp: 실제 소켓·poll/epoll·통지·EOF.
 
-FinalOutput의 drained는 커널이 바이트를 받았다는 뜻이다. 원격 화면 표시나 DB 저장을 증명하지 않는다. 타이머는 쓰기 이벤트가 없어도 expire를 호출해야 하며 terminal 상태에서 연결 소유자가 실제 소켓을 닫는다. 연결 하나의 모든 송신은 같은 큐를 거친다. 공유 예산 카운터는 큐보다 오래 살아야 한다.
+FinalOutput의 drained는 커널이 바이트를 받았다는 뜻이다. 타이머는 쓰기 이벤트가 없어도 expire를 호출해야 하며 terminal 상태에서 연결 소유자가 실제 소켓을 닫는다. 연결 하나의 모든 송신은 같은 큐를 거친다. 공유 예산 카운터는 큐보다 오래 살아야 한다.
 
 ```sh
 python3 scripts/check_learning_result_notices.py --boost /path/to/boost/include

@@ -10,8 +10,7 @@
 //
 // Wire frame: [LEN:u16 LE][TYPE:u8][PAYLOAD:LEN-1], no checksum.
 // Application types: request = 1, reply = 2. The parser does not validate
-// types; the application does. This probe is deliberately tiny and single
-// shot; it is not a general concurrent server.
+// types; the application layer dispatches request/reply payloads for a single exchange.
 
 #include <algorithm>
 #include <array>

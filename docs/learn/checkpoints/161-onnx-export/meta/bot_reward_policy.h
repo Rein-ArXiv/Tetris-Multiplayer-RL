@@ -11,11 +11,10 @@ struct BotRewardPolicy {
 };
 
 // Settles one bot victory payout. `already_earned` counts durable awarded
-// receipts accumulated in the current server UTC day; it is NOT the player's
-// current spendable balance. Only a trusted, verified victory may invoke this
-// settlement path; this helper alone does not prove victory and must not run
-// on unverified input. A zero result is a valid recorded settlement, not an
-// error.
+// receipts accumulated in the current server UTC day (distinct from the
+// player's spendable wallet balance). Callers invoke this settlement helper
+// after replay verification succeeds; a zero award is a valid daily-capped
+// settlement.
 inline int bot_award(BotRewardPolicy policy, std::int64_t already_earned) {
     if (policy.per_win < 0 || policy.daily_cap < 0 || already_earned < 0) {
         throw std::invalid_argument("bot_award: negative policy or earned value");

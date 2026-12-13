@@ -93,9 +93,8 @@ Result decode(const std::vector<uint8_t>& input, Limits limits) noexcept {
         std::array<drmp3_int16, 4096> block{};
 
         for (;;) {
-            // The backend returns frames, not scalar samples. A zero return
-            // ends iteration: the library uses permissive prefix semantics
-            // and makes no claim of validating full MP3 integrity.
+            // dr_mp3 returns multi-channel frames rather than scalar samples;
+            // a zero return signals end-of-stream.
             const drmp3_uint64 got =
                 drmp3_read_pcm_frames_s16(&decoder, askFrames, block.data());
             if (got == 0u) {

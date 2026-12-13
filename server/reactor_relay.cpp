@@ -542,8 +542,7 @@ public:
     ~RelayLoop() {
         // An exception can bypass run's normal continuation/connection drain.
         // Finish worker reads/wakes first, then cancel and reap reactor I/O while
-        // the sockets and connection tokens are still alive. This only releases
-        // resources; it does not claim failed continuations were applied.
+        // the sockets and connection tokens are still alive.
         if (offload_) offload_->shutdown();
         reactor_.reset();
     }
@@ -1655,6 +1654,7 @@ private:
             close_conn(c, "룸 단계 프레이밍 위반");   // 위 on_first_frame 주석 참고
             return;
         }
+        std::vector<uint8_t> residual;
         for (const auto& f : frames) {
             Conn* peer = c->is_host ? r->guest : r->host;
             if (f.type == net::MsgType::READY) {
@@ -1664,6 +1664,7 @@ private:
                 }
                 const bool ready = f.payload[0] == 1;
                 c->ready = ready;
+                if (!ready) residual.clear();
                 if (peer && peer->stage != Stage::Dead) {
                     std::vector<uint8_t> pl{(uint8_t)(ready ? 1 : 0)};
                     auto fr = net::build_frame(net::MsgType::READY, pl);
@@ -1677,13 +1678,23 @@ private:
                     auto fr = net::build_frame(net::MsgType::CHAT, f.payload);
                     queue_send(peer, fr.data(), fr.size());
                 }
+            } else if (c->ready && peer && peer->ready) {
+                auto bytes = net::build_frame(f.type, f.payload);
+                if (residual.size() + bytes.size() + c->rx.size() > kMaxLobbyBufBytes) {
+                    close_conn(c, "룸 잔여 버퍼 상한 초과");
+                    return;
+                }
+                residual.insert(residual.end(), bytes.begin(), bytes.end());
             }
-            // 그 밖의 프레임은 룸 단계에서 무시한다.
             // queue_send가 상대와 자신을 연쇄 종료할 수 있으므로 r을 재조회한다.
             if (!alive(c) || c->stage != Stage::Room || !c->room) return;
             r = c->room;
         }
         if (r->host && r->guest && r->host->ready && r->guest->ready) {
+            if (!residual.empty()) {
+                residual.insert(residual.end(), c->rx.begin(), c->rx.end());
+                c->rx = std::move(residual);
+            }
             start_room_match(r);
         }
     }
@@ -2064,6 +2075,7 @@ private:
         if (!ch->ranked) {
             // unranked: 경계는 훑되 내용은 보지 않는다 — 서버 전용 프레임만
             // 걸러내고 나머지는 원본 바이트 그대로 흘려보낸다.
+            if (!peer) { c->rx.clear(); return; }
             if (!c->rx.empty()) {
                 const auto result = forward_screened(c, peer, ch);
                 if (result == ForwardScreenResult::protocol_error) {
@@ -2124,8 +2136,12 @@ private:
                 consumed += total;   // 버림 — 상대에게 보내지 않는다
                 continue;
             }
+            if (!peer) {
+                consumed += total;
+                continue;
+            }
             if (!queue_send(peer, p, total)) {
-                close_conn(peer ? peer : c, "전달 실패");
+                close_conn(peer, "전달 실패");
                 return;
             }
             consumed += total;
@@ -2190,7 +2206,6 @@ private:
 
     // ── finalize ─────────────────────────────────────────────────────────────
     // Stop receiving new work, retain FIFO output, and bound graceful teardown.
-    // Kernel acceptance of all bytes is not proof that the peer displayed them.
     void drain_and_close(Conn* c) {
         if (!alive(c) || c->drain_then_close) return;
         c->drain_then_close = true;

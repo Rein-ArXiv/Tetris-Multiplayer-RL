@@ -368,7 +368,7 @@ private:
 
         boost::system::error_code ec;
         resolver_.cancel();
-        timer_.cancel(ec);
+        timer_.cancel();
         auto& socket = boost::beast::get_lowest_layer(ws_).socket();
         socket.cancel(ec);
         ec.clear();

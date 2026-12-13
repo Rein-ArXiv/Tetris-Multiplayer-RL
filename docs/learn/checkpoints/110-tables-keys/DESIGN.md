@@ -12,5 +12,5 @@
 - 부재는 nullopt, SQL/변환 실패는 예외다. put은 저장 오류를 storage_error로 변환한다.
 - schema.h는 새 실습 DB 생성용이다. IF NOT EXISTS는 마이그레이션이나 기존 스키마 검증이 아니다.
 - seed_demo의 고정 선수/아이콘은 트랜잭션으로 준비한다. 보상과 계정 인증은 포함하지 않는다.
-- 기본 SQLite 저널과 synchronous=FULL을 사용한다. 재시작 검사로 전원 장애 복구를 주장하지 않는다.
+- 기본 SQLite 저널과 synchronous=FULL을 사용한다.
 -109 누적 파일은 README/DESIGN/CMake 외 바이트 보존한다.

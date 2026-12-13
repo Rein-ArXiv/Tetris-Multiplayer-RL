@@ -28,4 +28,4 @@ cmake --build out/study-51-sdl --target tetris
 
 Space로 고정하면 대기3줄을 같은 홀로 주입합니다. garbage를 생략하면 시드 가방의
 기본 경기입니다. 기존`tetris T garbage`는 고정 홀 실습입니다. 화면에는SDL/OpenGL3.3 Core가
-필요하며 CPU검사는창없이실행됩니다. 별도상태가통계적독립성을증명하지는않습니다.
+필요하며 CPU검사는창없이실행됩니다.

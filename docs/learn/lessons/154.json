@@ -206,7 +206,7 @@
       ],
       "reference": {
         "path": "python/common/env_versus.py",
-        "symbol": "    def reset(",
+        "symbol": "class TetrisVersusEnv",
         "invariant": "양쪽 규칙과 상대의 에피소드 상태를 초기화하고 실패한 초기화를 진행 상태로 취급하지 않는다.",
         "mayDiffer": "현재 기본 상대는 그리디 평가기, 학습 환경의 기본 상대는 마스크 기반 랜덤 정책이다. 사용자 정의 상대의 RNG·은닉 상태 초기화는 해당 정책 책임이다."
       }

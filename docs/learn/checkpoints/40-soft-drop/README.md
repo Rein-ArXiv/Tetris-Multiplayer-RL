@@ -27,7 +27,7 @@ Left/Right: 눌림당1칸. Up: 시계 회전. Escape/닫기: 종료.
 - soft_drop.h: Counter{remaining0,period4}. idle/waiting/due/invalid.
   범위 검사를 먼저 하고 due에서 period-1을 채운다. 이동 자체는 수행하지 않는다.
 - PendingControls: Down은 최신 held 표본으로 교체, consume마다 유지.
-  좌우/회전의 사건 소비와 다르다. 틱 사이 짧은 Down 탭 보존은 보장하지 않는다.
+좌우/회전의 사건 소비와 다르다.
 - Round: 좌우→회전→소프트→자연. due일 때 try_down, changed 신호로 메시 갱신.
   소프트 blocked면 기존 고정 경로로 가고 새 피스에 자연 중력을 쓰지 않는다.
   틱당 최대1고정. 소프트 카운터는 고정 이후에도 이어지고 자연 elapsed는 리셋한다.

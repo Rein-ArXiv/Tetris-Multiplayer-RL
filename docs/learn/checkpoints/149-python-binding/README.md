@@ -32,7 +32,7 @@ Windows에서는 셸의 줄바꿈 문법과 Python 경로를 바꾼다. 확장 �
 
 실습의 고정 시드·입력열은 예제 조건이다. `tests/binding_contract.py`는 직접 Round를 호출하는
 `binding_oracle`과 전이마다 비교하며 복사/clone/reset/실패 보존도 검사한다. 이 대조가 공유한
-규칙 전체의 정확성을 증명하지는 않는다. 독립적인 규칙 회귀도 계속 유지한다.
+독립적인 규칙 회귀도 계속 유지한다.
 
 ```sh
 python3 scripts/check_learning_python_binding.py --python /path/to/python

@@ -86,6 +86,9 @@ if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 
 $Rel = "$BuildDir\Release"
+if (-not (Test-Path "$Rel\tetris.exe") -and (Test-Path "$BuildDir\tetris.exe")) {
+    $Rel = $BuildDir
+}
 Copy-Item "$Rel\tetris.exe"         "$DistDir\"
 
 # Font + Sounds
@@ -114,7 +117,8 @@ if ($Bot) {
     if (Test-Path $ortDll) {
         Copy-Item $ortDll "$DistDir\"
     } else {
-        Write-Warning "onnxruntime.dll not found at $ortDll — bundling without it."
+        Write-Error "Required ONNX Runtime DLL not found at $ortDll (-Bot specified)."
+        exit 1
     }
 }
 

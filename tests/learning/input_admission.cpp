@@ -26,8 +26,7 @@ int main(){fill(8191);handle(input(8191,2));CHECK(remoteInputs.size()==8191);CHE
  consumedTick_=9000;remoteInputs.clear();
  handle(input(8999,2));CHECK(remoteInputs.size()==1&&remoteInputs.count(9000));
  consumedTick_=0;
- // Existing distance policy still discards far-away ticks. This is not a full
- // redesign of sequence windows, conflicting repeats or round identifiers.
+ // Ticks outside [consumedTick_, consumedTick_ + 8192] are discarded.
  fill(8191);handle(input(20000,2));CHECK(remoteInputs.size()==8191&&!quit&&lastRemoteTick==8190);
  fill(8191);auto bad=input(8191,2);bad.payload.pop_back();handle(bad);CHECK(remoteInputs.size()==8191&&!quit&&acknowledgements==0);
 #endif

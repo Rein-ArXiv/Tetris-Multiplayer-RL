@@ -60,8 +60,7 @@
         "path": "platform/platform.h",
         "symbol": "void   platform_init(",
         "invariant": "main은 공통 플랫폼 계약을 호출하고 OS별 획득·입력 변환은 구현이 맡는다.",
-        "mayDiffer": "실제 게임은 GL·마우스·DPI와 float dt를 제공한다. 학습 API의 FrameInfo와 bool init은 별도다.",
-        "omitted": "실제 게임 전체 API를 교체하거나 두 백엔드의 모든 동작이 같다고 증명하지 않는다."
+        "mayDiffer": "실제 게임은 GL·마우스·DPI와 float dt를 제공한다. 학습 API의 FrameInfo와 bool init은 별도다."
       }
     },
     {

@@ -151,7 +151,7 @@
         {
           "label": "한 번의 논리 종료와 취소",
           "language": "cpp",
-          "text": "    void finish(End end) {\n        if (trace_->result.has_value()) {\n            return;\n        }\n        trace_->result = end;\n        ++trace_->reports;\n\n        boost::system::error_code ec;\n        resolver_.cancel();\n        timer_.cancel(ec);\n        auto& socket = boost::beast::get_lowest_layer(ws_).socket();\n        socket.cancel(ec);\n        ec.clear();\n        socket.close(ec);\n\n        // input_ and options_.payload stay alive: pending handlers may still\n        // reference them, and payload owns the write buffer.\n    }"
+          "text": "    void finish(End end) {\n        if (trace_->result.has_value()) {\n            return;\n        }\n        trace_->result = end;\n        ++trace_->reports;\n\n        boost::system::error_code ec;\n        resolver_.cancel();\n        timer_.cancel();\n        auto& socket = boost::beast::get_lowest_layer(ws_).socket();\n        socket.cancel(ec);\n        ec.clear();\n        socket.close(ec);\n\n        // input_ and options_.payload stay alive: pending handlers may still\n        // reference them, and payload owns the write buffer.\n    }"
         }
       ]
     },
@@ -186,7 +186,7 @@
     },
     {
       "title": "정상 종료 교환과 취소는 다른 구현이다",
-      "body": "이 도구는 왕복 결과를 정하면 소켓을 닫습니다. WebSocket Close 프레임과 TLS close_notify를 주고받는 정상 종료 상태 기계를 구현한 것은 아닙니다. 접속 도중 취소도 아직 성립하지 않은 프로토콜의 정상 종료 교환을 억지로 시작하지 않습니다.\n\n서비스에서 정상 종료를 추가한다면 새 메시지 접수 중지, 진행 중 쓰기 완료, WebSocket close, TLS shutdown의 순서를 정하고 각 단계에 마감을 둡니다. 상대가 응답하지 않을 때 끊는 경로도 필요합니다. 정상 종료 성공과 강제 취소 결과는 구분해 기록합니다.\n\n실행 환경을 바꿀 때는 같은 수명 불변식을 다시 검사합니다. run 스레드를 늘리면 직렬화가, DNS 구현을 바꾸면 취소 후 남은 작업의 완료가 주요 확인 대상입니다. 진단기는 한 실행 스레드와 새 객체마다 한 시도라는 계약을 사용합니다."
+      "body": "이 도구는 왕복 결과를 정하면 소켓을 닫습니다. 접속 도중 취소도 아직 성립하지 않은 프로토콜의 정상 종료 교환을 억지로 시작하지 않습니다.\n\n서비스에서 정상 종료를 추가한다면 새 메시지 접수 중지, 진행 중 쓰기 완료, WebSocket close, TLS shutdown의 순서를 정하고 각 단계에 마감을 둡니다. 상대가 응답하지 않을 때 끊는 경로도 필요합니다. 정상 종료 성공과 강제 취소 결과는 구분해 기록합니다.\n\n실행 환경을 바꿀 때는 같은 수명 불변식을 다시 검사합니다. run 스레드를 늘리면 직렬화가, DNS 구현을 바꾸면 취소 후 남은 작업의 완료가 주요 확인 대상입니다. 진단기는 한 실행 스레드와 새 객체마다 한 시도라는 계약을 사용합니다."
     },
     {
       "title": "완성 파일을 종료 경로 중심으로 읽는다",

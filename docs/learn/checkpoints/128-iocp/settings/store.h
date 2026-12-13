@@ -96,9 +96,7 @@ inline Loaded load(const std::filesystem::path& path) {
     return result;
 }
 
-// Encodes first; refuses empty paths; returns false on any failure. A false
-// result does not guarantee the old bytes survived: the directory sync that
-// follows the rename can fail after the new file is already published.
+// Encodes config to a temporary sibling file and atomically renames it into place.
 inline bool save(const std::filesystem::path& path, const Config& config) {
     try {
         const auto encoded = encode(config);

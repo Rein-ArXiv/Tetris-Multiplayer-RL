@@ -8,7 +8,7 @@
 - join/deliver가 중첩 잠금을 잡을 때 gate→state 순서를 지킨다.
 - deliver는 gate를 잡은 채 현재 버전·수신자·endpoint·인원을 검사하고 state를 풀어 callback을 호출한다.
 - callback은 noexcept·유한 시간·비재진입 계약을 따르고 반환 bool을 그대로 전달한다.
-- leave/close는 callback 중에도 진행할 수 있다. 알림 순서를 보장하며 수신 순간의 최신성은 보장하지 않는다.
+- leave/close는 callback 중에도 진행할 수 있다.
 - shared_ptr 수명 유지가 Peer 내부의 I/O/close를 직렬화하지는 않는다.
 - close는 참가 등록을 끝내지만 진행 중인 작업의 완료를 기다리지 않는다. 객체 파괴 전에 모든 사용자를 drain한다.
 - 번호는 wrap하지 않는다. revision 소진은 상태 변경 거절 뒤 close로 정리한다.

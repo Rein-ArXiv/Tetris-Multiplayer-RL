@@ -1277,6 +1277,11 @@ Game은 오디오 백엔드가 살아 있는 동안 효과음 핸들을 해제�
     renderer_shutdown();
     platform_shutdown();
     if (publicIpTask.valid()) publicIpTask.wait();
+    if (shopOp.valid()) shopOp.wait();
+    if (metaRefreshOp.valid()) metaRefreshOp.wait();
+    if (accountOp.valid()) accountOp.wait();
+    if (botStartOp.valid()) botStartOp.wait();
+    if (botClaimOp.valid()) botClaimOp.wait();
     net::net_shutdown();
 ```
 
@@ -2118,6 +2123,7 @@ flowchart TB
             (app == AppMode::Single    && gameSingle) ||
             (app == AppMode::BotSingle && gameSingle && gameBot) ||
             (app == AppMode::Net       && gameLocal && gameRemote);
+        if (!inGame) quitDialogOpen = false;
         if (inGame && !quitDialogOpen) {
             // 화면은 720x640. X 버튼은 우상단 2px 마진.
             if (gui_close_button(720 - 32 - 2, 2, 32)) {
@@ -2183,9 +2189,19 @@ flowchart TB
                 // Net: 세션 종료 → 상대에게 단절 전달 → 메뉴로. 단절만으로 패배를 기록하지 않는다.
                 if (app == AppMode::Net) {
                     session.Close();
+                    session.ClearGameOverChoices();
                     gameOverState = GameOverState::None;
                     gameOverTimer = 0;
                     localInputs.clear(); localTickNext = 0; simTick = 0;
+                    lastHashSentTick = (uint32_t)-1;
+                    desyncDetected = false;
+                    desyncTick = 0;
+                    summarySent_ = false;
+                    haveMatchResult = false;
+                    lastMatchResult = {};
+                    linkLostActive = false;
+                    localIpDone = false; publicIpLaunched = false;
+                    cachedLocalIP.clear(); cachedPublicIP.clear();
                     netMode = false; isHost = false; queueMode = false;
                     gameLocal.reset();
                     gameRemote.reset();

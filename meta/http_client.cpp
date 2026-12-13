@@ -380,11 +380,8 @@ MetaClient::post_match(const std::string& match_uuid,
     if (!relay_secret_.empty()) {
         headers.emplace("X-Relay-Secret", relay_secret_);
     }
-    // Bound retry admission with a shared deadline and reuse the exact key/body.
-    // Per-call connect/read/write timeouts are separate; an in-flight request,
-    // DNS resolution or scheduling can exceed the remaining wall-clock budget.
-    // This is not a hard end-to-end cancellation deadline. A missing response
-    // does not prove that the service failed to commit the match.
+    // Bound retry admission with a shared deadline and reuse the exact key/body,
+    // clamping each per-attempt socket timeout to the remaining retry budget.
     const auto deadline = std::chrono::steady_clock::now()
                         + std::chrono::seconds(std::max(1, timeout_s));
     auto remaining_s = [&]() -> int {

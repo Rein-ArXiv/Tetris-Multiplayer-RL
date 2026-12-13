@@ -17,8 +17,7 @@ bool platform_init(int width, int height, const char* title);
 // Idempotent: safe after a failed init or a previous shutdown.
 void platform_shutdown() noexcept;
 bool platform_should_close();
-// Borrowed address for this session. Null for invalid name/inactive context.
-// Non-null does not prove feature support; caller verifies the GL version.
+// Looks up an OpenGL entry point for the active context (null if unavailable).
 void* platform_gl_get_proc(const char* name);
 FrameInfo platform_begin_frame();
 void platform_end_frame();

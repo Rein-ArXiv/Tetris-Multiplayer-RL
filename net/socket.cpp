@@ -567,7 +567,7 @@ std::string get_public_ip() {
     }
 #else
     for (const char** service = services; *service != nullptr; ++service) {
-        std::string cmd = "curl -s --connect-timeout 3 ";
+        std::string cmd = "curl -s --connect-timeout 3 --max-time 4 ";
         cmd += *service;
 
         FILE* pipe = popen(cmd.c_str(), "r");

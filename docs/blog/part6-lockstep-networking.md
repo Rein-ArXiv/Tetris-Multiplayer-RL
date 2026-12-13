@@ -10,7 +10,7 @@
 
 - **선행 상태:** Part 1 의 결정론적 `SimGame` 과 그 상태 해시(`StateHash()` / `StateHashBreakdown()`), Part 4 의 60Hz 고정 틱 루프와 틱별 입력 마스크 (`ConsumeInput`), 그리고 `SimGame` 을 감싸며 해시를 `ComputeStateHash()` 로 노출하는 `Game` 래퍼. 이 장에서 `gameLocal->ComputeStateHash()` 는 Part 4 래퍼의 메서드고, 섹션별 breakdown 은 `gameLocal->sim.StateHashBreakdown()` 처럼 내부 `SimGame` 에서 직접 꺼낸다.
 - **이번 Part의 파일:** `net/socket.h`, `net/socket.cpp`, `net/framing.h`, `net/framing.cpp`, `net/session.h`, `net/session.cpp` 를 새로 만들고, `src/main.cpp` 에 `AppMode::Net` 경로를 추가한다. `CMakeLists.txt` 에 새 `net/*.cpp` 소스와 소켓 라이브러리 링크가 붙는다.
-- **연결점:** 상태가 아니라 **시드와 틱별 입력**만 교환한다. `main.cpp` 의 틱 루프가 `Session::SendInput` 으로 자기 입력을 밀어 넣고, `Session::GetRemoteInput` 으로 상대 입력을 당겨온 뒤, safeTick 이전까지만 두 `SimGame` 을 진행시킨다.
+- **연결점:** 상태가 아니라 **시드와 틱별 입력**만 교환한다. `main.cpp` 의 틱 루프가 `Session::SendNextInput` 으로 자기 입력을 순서대로 송신하고, `Session::GetRemoteInput` 으로 상대 입력을 `consumedTick_` 순서에 맞춰 소비한 뒤, safeTick 이전까지만 두 `SimGame` 을 진행시킨다.
 - **완료 게이트:**
   1. 프레이밍 계약(부분 수신 · 잘못된 길이 · 체크섬 불일치)이 자동 테스트로 통과한다 — `python/tests/test_framing_parity.py`. 이 패리티 하네스(`python/netbot/framing.py` 미러 포함)는 [Part 8](./part8-python-rl.md) 이 구현한다 — 여기서는 완성 저장소에서 실행만 한다.
   2. 같은 머신에서 `--host` / `--connect` 두 인스턴스를 붙이면 양쪽 `[INIT] seed=...` 가 일치하고, 600틱마다 교환하는 결합 해시가 어긋나지 않는다(`[DESYNC]` 로그 0건).
@@ -1349,7 +1349,7 @@ sequenceDiagram
 
 두 조회를 조합하는 보조 함수는 `net/input_pair.h`의 `read_input_pair`다. 로컬 값은 임시 변수에 보관하고 상대 조회까지 성공한 뒤 두 출력을 함께 갱신한다. 어느 한쪽이 없으면 출력은 그대로다.
 
-`GetRemoteInput` 자체는 단순한 맵 조회다.
+`GetRemoteInput` 은 `consumedTick_` 순서의 입력만 꺼내며 소비 즉시 맵에서 삭제해 수신 윈도우(`[consumedTick_, consumedTick_ + 8192]`)를 전진시킨다.
 
 **현재 소스 발췌 — `net/session.cpp`**
 
@@ -1398,7 +1398,7 @@ graph TB
     subgraph MAIN["main thread"]
         A["게임 루프<br/>ConsumeInput → Tick → Render"]
         B["localInputs[tick] = mask"]
-        C["session.SendInput(tick, mask)"]
+        C["session.SendNextInput(tick, mask)"]
         D["session.GetRemoteInput(tick)"]
         E["session.SendHash / SendChat / SendGameOverChoice"]
     end
@@ -1433,7 +1433,8 @@ graph TB
 |--------|----------|------------|---|
 | `sockMu_` | `sock` / `listenSock` (shared_ptr 인스턴스) | 모든 워커의 publish, main 의 Close/Cancel | Part 6 |
 | `seedMu` | `seedParams` | main(읽기), ioThread(SEED 수신 시 쓰기), 로비 스레드(MATCH_FOUND 시 쓰기) | Part 6 |
-| `sendMu` | `sendQ` (게임 송신 큐) | main(SendInput/SendHash/...), ioThread(drain) | Part 6 |
+| `outTickMu_` | `lastLocalTick`, `lastMainActivityMs_`, 스톨 하트비트 순서 | main(SendNextInput/ClearInputs), ioThread(스톨 heartbeat) | Part 6 |
+| `sendMu` | `sendQ` (게임 송신 큐) | main(SendNextInput/SendHash/...), ioThread(drain) | Part 6 |
 | `inMu` | `remoteInputs`, watermark | ioThread(INPUT 수신), main(GetRemoteInput) | Part 6 |
 | `HashMailbox::mutex_` | 로컬/원격 틱 창·최신 진단 샘플·비교 커서 | ioThread(원격), main(로컬/소비) | Part 6 |
 | `chatMu_` | `chatQ_` | ioThread(쓰기), main(PullChat) | Part 6 |
@@ -1511,7 +1512,8 @@ void Session::ioThread() {
             int64_t mainAct = lastMainActivityMs_.load();
             if (mainAct > 0 && (now - mainAct) > 300) {
                 int64_t lastHeartbeat = lastHeartbeatMs_.load();
-                if (lastHeartbeat == 0 || (now - lastHeartbeat) >= 16) {
+                const int64_t stepMs = (lastLocalTick.load() % 3 == 0) ? 16 : 17;
+                if (lastHeartbeat == 0 || (now - lastHeartbeat) >= stepMs) {
                     lastHeartbeatMs_.store(now);
                     uint32_t nextTick = lastLocalTick.load() + 1;
                     std::vector<uint8_t> pl;
@@ -1822,6 +1824,7 @@ Host 역할인 쪽이 새 시드를 만들어 SEED 프레임으로 보낸다.
 
 ```cpp
 void Session::SendNewSeed(uint64_t newSeed) {
+    ClearInputs();
     std::vector<uint8_t> pl;
     {
         std::lock_guard<std::mutex> lk(seedMu);
@@ -2171,7 +2174,8 @@ PING/PONG 은 "상대가 아직 살아있는가" 를 알려주지만, 창 드래
             int64_t mainAct = lastMainActivityMs_.load();
             if (mainAct > 0 && (now - mainAct) > 300) {
                 int64_t lastHeartbeat = lastHeartbeatMs_.load();
-                if (lastHeartbeat == 0 || (now - lastHeartbeat) >= 16) {
+                const int64_t stepMs = (lastLocalTick.load() % 3 == 0) ? 16 : 17;
+                if (lastHeartbeat == 0 || (now - lastHeartbeat) >= stepMs) {
                     lastHeartbeatMs_.store(now);
                     uint32_t nextTick = lastLocalTick.load() + 1;
                     std::vector<uint8_t> pl;
@@ -2295,26 +2299,40 @@ void Session::handleFrame(const Frame& f) {
         NET_TRACE("[NET] Received SEED message");
         if (f.payload.size() == 14 && f.payload[13] == (uint8_t)Role::Peer && f.payload[12] <= 30) {
             const uint8_t* p = f.payload.data();
-            std::lock_guard<std::mutex> lk(seedMu);
-            if (!ready) {
-                if (!isPeerClient_ || le_read_u32(p+8) > 3600) break;
-                seedParams = SeedParams{};
-            } else {
-                const auto restart = static_cast<uint8_t>(GameOverChoice::Restart);
-                if (seedParams.ranked || seedParams.role != Role::Peer ||
-                    localGameOverChoice != restart || remoteGameOverChoice != restart ||
-                    le_read_u32(p+8) != seedParams.start_tick || p[12] != seedParams.input_delay ||
-                    le_read_u64(p) == seedParams.seed) break;
-                localGameOverChoice.store(0); // One seed per agreed rematch.
+            bool isRematch = false;
+            bool accepted = false;
+            {
+                std::lock_guard<std::mutex> lk(seedMu);
+                if (!ready) {
+                    if (isPeerClient_ && le_read_u32(p+8) <= 3600) {
+                        seedParams = SeedParams{};
+                        accepted = true;
+                    }
+                } else {
+                    const auto restart = static_cast<uint8_t>(GameOverChoice::Restart);
+                    if (!seedParams.ranked && seedParams.role == Role::Peer &&
+                        localGameOverChoice == restart && remoteGameOverChoice == restart &&
+                        le_read_u32(p+8) == seedParams.start_tick && p[12] == seedParams.input_delay &&
+                        le_read_u64(p) != seedParams.seed) {
+                        localGameOverChoice.store(0); // One seed per agreed rematch.
+                        isRematch = true;
+                        accepted = true;
+                    }
+                }
             }
-            seedParams.seed = le_read_u64(p);
-            seedParams.start_tick = le_read_u32(p+8);
-            seedParams.input_delay = p[12];
-            uint8_t rawRole = p[13];
-            seedParams.role = (Role)rawRole;
-            NET_TRACE("[NET] Parsed SEED: seed=0x" << std::hex << seedParams.seed
-                      << ", start_tick=" << std::dec << seedParams.start_tick
-                      << ", input_delay=" << (int)seedParams.input_delay);
+            if (!accepted) break;
+            if (isRematch) ClearInputs();
+            {
+                std::lock_guard<std::mutex> lk(seedMu);
+                seedParams.seed = le_read_u64(p);
+                seedParams.start_tick = le_read_u32(p+8);
+                seedParams.input_delay = p[12];
+                uint8_t rawRole = p[13];
+                seedParams.role = (Role)rawRole;
+                NET_TRACE("[NET] Parsed SEED: seed=0x" << std::hex << seedParams.seed
+                          << ", start_tick=" << std::dec << seedParams.start_tick
+                          << ", input_delay=" << (int)seedParams.input_delay);
+            }
             lastPongMs.store(now_ms());
             lastPingSentMs.store(0);
             ready = true;
@@ -2339,10 +2357,23 @@ void Session::handleFrame(const Frame& f) {
                 // Check all eligible new keys before applying this batch. Partial
                 // admission could ACK beyond an input we silently dropped.
                 size_t newEntries = 0;
+                bool conflictingDuplicate = false;
                 for (uint16_t i = 0; i < cnt; ++i) {
                     const uint32_t tick = from + i;
-                    if (eligible(tick) && remoteInputs.find(tick) == remoteInputs.end())
+                    if (!eligible(tick)) continue;
+                    auto existing = remoteInputs.find(tick);
+                    if (existing == remoteInputs.end()) {
                         ++newEntries;
+                    } else if (existing->second != arr[i]) {
+                        conflictingDuplicate = true;
+                        break;
+                    }
+                }
+                if (conflictingDuplicate) {
+                    NET_WARN("[NET] Conflicting duplicate INPUT tick; closing session");
+                    connectionFailed = true;
+                    quit = true;
+                    break;
                 }
                 if (newEntries > kMaxRemoteInputs - remoteInputs.size()) {
                     NET_WARN("[NET] INPUT storage limit reached; rejecting entire batch");
@@ -2771,7 +2802,8 @@ sequenceDiagram
                 //      난 뒤 렌더 단계에서 FSM 이 전환되기 전이라도 추가 INPUT 금지.
                 if (session.isReady() && gameLocal && gameRemote && startDelay == 0 &&
                     gameOverState == GameOverState::None &&
-                    !gameLocal->gameOver && !gameRemote->gameOver)
+                    !gameLocal->gameOver && !gameRemote->gameOver &&
+                    (localTickNext - simTick < 4096))
                 {
                     // Fill ticks already sent by the stall heartbeat with zero.
                     auto tick = localTickNext;
@@ -3538,7 +3570,7 @@ endif()
 | `isConnected()` / `isReady()` / `isListening()` / `hasFailed()` | 세션 상태 폴링 | **Part 6** |
 | `linkStatus()` | PING/PONG 기반 링크 건강 | **Part 6** |
 | `params()` | `SeedParams` 복사본 | **Part 6** |
-| `SendInput(tick, mask)` | 틱 입력 송신 | **Part 6** |
+| `SendNextInput(next, mask)` | 로컬 틱 입력 순서 보장 송신(내부 `SendInput` 호출) | **Part 6** |
 | `SendHash(tick, hash)` | 결합 상태 해시 송신 | **Part 6** |
 | `SendGameOverChoice(choice)` | 재시작/타이틀 선택 송신 | **Part 6** |
 | `SendNewSeed(seed)` | 재시작용 새 시드 송신 | **Part 6** |

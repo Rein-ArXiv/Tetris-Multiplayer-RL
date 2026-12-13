@@ -28,7 +28,7 @@ inline sqlite3_int64 schema_integer(SqliteDb& db, const char* sql) {
     return q.integer_column(0);
 }
 
-// A conservative signature of known declarations, not a general SQL equivalence test.
+// Tokenize SQLite schema declarations while normalizing inter-token whitespace.
 // Keep token boundaries and quoted contents while ignoring whitespace between tokens.
 inline std::vector<std::string> schema_tokens(const std::string& sql) {
     std::vector<std::string> result;

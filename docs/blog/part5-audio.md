@@ -50,7 +50,7 @@ using AudioHandle = int;
 
 // 선택된 오디오 백엔드 초기화.
 // 참조 카운팅: 여러 번 호출해도 안전 (첫 호출만 실제 초기화).
-// 실패 시 false. 성공 여부와 관계없이 각 호출을 audio_shutdown과 짝짓는다.
+// 실패 시 false. 성공한 호출만 audio_shutdown과 짝짓는다.
 bool audio_init();
 
 // 선택된 오디오 백엔드 종료. 참조 카운팅: 마지막 호출만 실제 해제.
@@ -2451,8 +2451,7 @@ SDL 백엔드에서 대응되는 것은 `SDL_PauseAudioDevice(s_dev, 1)` → `SD
     for (int i = 0; i < MAX_SFX_VOICES; ++i)
     {
         if (!s_sfxVoices[i] || s_sfxHandles[i] != handle) continue;
-        // DestroyVoice waits until this voice can no longer read the PCM.
-        // A bounded polling timeout is not proof that the buffer is unused.
+        // DestroyVoice blocks until this voice can no longer read the PCM buffer.
         s_sfxVoices[i]->DestroyVoice();
         s_sfxVoices[i] = nullptr;
         s_sfxFormats[i] = {};

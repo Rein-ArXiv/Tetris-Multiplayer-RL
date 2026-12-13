@@ -38,8 +38,7 @@ inline bool included_edge(const study_raster::Point& a,
     return (dy < 0.0) || (dy == 0.0 && dx < 0.0);
 }
 
-// This is our CPU fill policy, not a claim that GL mandates this exact owner.
-// Hardware subpixel quantization is not modeled.
+// Software top-left fill rule used for shared-edge ownership.
 // Decide whether p is owned by this triangle under the top-left rule.
 // Returns nullopt only for input that sample_triangle rejects as invalid or
 // degenerate, false for outside, true for strictly inside.

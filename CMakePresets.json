@@ -49,6 +49,11 @@
       "name": "servers-production",
       "displayName": "Production servers",
       "inherits": "servers",
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
       "cacheVariables": {
         "TETRIS_BUILD_REACTOR": "ON",
         "TETRIS_BUILD_WSS": "ON"

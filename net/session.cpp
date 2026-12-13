@@ -193,6 +193,11 @@ void Session::SendHash(uint32_t tick, uint64_t hash) {
 
 void Session::SendGameOverChoice(GameOverChoice choice) {
     if (choice != GameOverChoice::Restart && choice != GameOverChoice::GoToTitle) return;
+    {
+        std::lock_guard<std::mutex> tickLock(outTickMu_);
+        lastMainActivityMs_.store(0);
+        lastHeartbeatMs_.store(0);
+    }
     localGameOverChoice.store((uint8_t)choice);
     std::vector<uint8_t> pl;
     pl.push_back((uint8_t)choice);
@@ -202,6 +207,7 @@ void Session::SendGameOverChoice(GameOverChoice choice) {
 }
 
 void Session::SendNewSeed(uint64_t newSeed) {
+    ClearInputs();
     std::vector<uint8_t> pl;
     {
         std::lock_guard<std::mutex> lk(seedMu);
@@ -273,8 +279,7 @@ bool Session::GetRemoteInput(uint32_t tick, uint8_t& outMask) {
     return true;
 }
 
-// A full queue is an admission failure, not proof that the peer disappeared.
-// Input records cannot be silently discarded while continuing the same match.
+// Queue caps bound outbound memory; exceeding a cap closes the session rather than dropping inputs.
 constexpr size_t kMaxSendQueue = 4096; // Queued frames; one more may be in transport.
 constexpr size_t kMaxPendingSendBytes = 1024 * 1024; // Wire bytes, including active send.
 constexpr size_t kMaxSendFrameBytes = kMaxPayloadBytes + kFrameLenBytes +
@@ -948,12 +953,13 @@ void Session::ioThread() {
             // INPUT(tick,0) 을 대신 송신해 lockstep 을 계속 진행시킨다.
             //   · lastMainActivityMs_ == 0  → 첫 입력 전 (게임 시작 전) 이라 건너뜀.
             //   · 스톨 기준: 300ms 이상 SendInput 없음. 일반 60Hz 틱 (=16ms) 에선 트리거 안 됨.
-            //   · 전송 간격: 16ms 이상마다 최대 하나. 정확한 60Hz 생성이나 catch-up 보장은 아니다.
+            //   · 전송 간격: 3틱 주기(16ms, 17ms, 17ms = 50ms)로 60.0Hz 중립 입력을 유지한다.
             std::lock_guard<std::mutex> tickLock(outTickMu_);
             int64_t mainAct = lastMainActivityMs_.load();
             if (mainAct > 0 && (now - mainAct) > 300) {
                 int64_t lastHeartbeat = lastHeartbeatMs_.load();
-                if (lastHeartbeat == 0 || (now - lastHeartbeat) >= 16) {
+                const int64_t stepMs = (lastLocalTick.load() % 3 == 0) ? 16 : 17;
+                if (lastHeartbeat == 0 || (now - lastHeartbeat) >= stepMs) {
                     lastHeartbeatMs_.store(now);
                     uint32_t nextTick = lastLocalTick.load() + 1;
                     std::vector<uint8_t> pl;
@@ -1126,26 +1132,40 @@ void Session::handleFrame(const Frame& f) {
         NET_TRACE("[NET] Received SEED message");
         if (f.payload.size() == 14 && f.payload[13] == (uint8_t)Role::Peer && f.payload[12] <= 30) {
             const uint8_t* p = f.payload.data();
-            std::lock_guard<std::mutex> lk(seedMu);
-            if (!ready) {
-                if (!isPeerClient_ || le_read_u32(p+8) > 3600) break;
-                seedParams = SeedParams{};
-            } else {
-                const auto restart = static_cast<uint8_t>(GameOverChoice::Restart);
-                if (seedParams.ranked || seedParams.role != Role::Peer ||
-                    localGameOverChoice != restart || remoteGameOverChoice != restart ||
-                    le_read_u32(p+8) != seedParams.start_tick || p[12] != seedParams.input_delay ||
-                    le_read_u64(p) == seedParams.seed) break;
-                localGameOverChoice.store(0); // One seed per agreed rematch.
+            bool isRematch = false;
+            bool accepted = false;
+            {
+                std::lock_guard<std::mutex> lk(seedMu);
+                if (!ready) {
+                    if (isPeerClient_ && le_read_u32(p+8) <= 3600) {
+                        seedParams = SeedParams{};
+                        accepted = true;
+                    }
+                } else {
+                    const auto restart = static_cast<uint8_t>(GameOverChoice::Restart);
+                    if (!seedParams.ranked && seedParams.role == Role::Peer &&
+                        localGameOverChoice == restart && remoteGameOverChoice == restart &&
+                        le_read_u32(p+8) == seedParams.start_tick && p[12] == seedParams.input_delay &&
+                        le_read_u64(p) != seedParams.seed) {
+                        localGameOverChoice.store(0); // One seed per agreed rematch.
+                        isRematch = true;
+                        accepted = true;
+                    }
+                }
             }
-            seedParams.seed = le_read_u64(p);
-            seedParams.start_tick = le_read_u32(p+8);
-            seedParams.input_delay = p[12];
-            uint8_t rawRole = p[13];
-            seedParams.role = (Role)rawRole;
-            NET_TRACE("[NET] Parsed SEED: seed=0x" << std::hex << seedParams.seed
-                      << ", start_tick=" << std::dec << seedParams.start_tick
-                      << ", input_delay=" << (int)seedParams.input_delay);
+            if (!accepted) break;
+            if (isRematch) ClearInputs();
+            {
+                std::lock_guard<std::mutex> lk(seedMu);
+                seedParams.seed = le_read_u64(p);
+                seedParams.start_tick = le_read_u32(p+8);
+                seedParams.input_delay = p[12];
+                uint8_t rawRole = p[13];
+                seedParams.role = (Role)rawRole;
+                NET_TRACE("[NET] Parsed SEED: seed=0x" << std::hex << seedParams.seed
+                          << ", start_tick=" << std::dec << seedParams.start_tick
+                          << ", input_delay=" << (int)seedParams.input_delay);
+            }
             lastPongMs.store(now_ms());
             lastPingSentMs.store(0);
             ready = true;
@@ -1170,10 +1190,23 @@ void Session::handleFrame(const Frame& f) {
                 // Check all eligible new keys before applying this batch. Partial
                 // admission could ACK beyond an input we silently dropped.
                 size_t newEntries = 0;
+                bool conflictingDuplicate = false;
                 for (uint16_t i = 0; i < cnt; ++i) {
                     const uint32_t tick = from + i;
-                    if (eligible(tick) && remoteInputs.find(tick) == remoteInputs.end())
+                    if (!eligible(tick)) continue;
+                    auto existing = remoteInputs.find(tick);
+                    if (existing == remoteInputs.end()) {
                         ++newEntries;
+                    } else if (existing->second != arr[i]) {
+                        conflictingDuplicate = true;
+                        break;
+                    }
+                }
+                if (conflictingDuplicate) {
+                    NET_WARN("[NET] Conflicting duplicate INPUT tick; closing session");
+                    connectionFailed = true;
+                    quit = true;
+                    break;
                 }
                 if (newEntries > kMaxRemoteInputs - remoteInputs.size()) {
                     NET_WARN("[NET] INPUT storage limit reached; rejecting entire batch");

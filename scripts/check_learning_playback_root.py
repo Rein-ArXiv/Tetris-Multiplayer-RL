@@ -65,8 +65,7 @@ def main():
   run(['c++','-std=c++17','-O1','-fsanitize=address,undefined','-I'+str(ROOT),'-I'+str(ROOT/'audio'),str(p),str(ROOT/'audio/mp3_decode.cpp'),*flags,'-pthread','-o',str(exe)])
   print(run([str(exe)],env={**os.environ,'SDL_AUDIODRIVER':'dummy'}).stdout.strip(),flush=True)
  body=cut((ROOT/'audio/audio.cpp').read_text(),'void audio_unload_sound(')
- old=body.replace('''        // DestroyVoice waits until this voice can no longer read the PCM.
-        // A bounded polling timeout is not proof that the buffer is unused.
+ old=body.replace('''        // DestroyVoice blocks until this voice can no longer read the PCM buffer.
         s_sfxVoices[i]->DestroyVoice();
         s_sfxVoices[i] = nullptr;
         s_sfxFormats[i] = {};

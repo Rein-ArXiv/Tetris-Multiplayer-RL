@@ -14,7 +14,7 @@ int main() {
    else CHECK(li==77&&ri==88);
    CHECK(calls==(local_state?1u:0u));
   }
- // Highest received tick does not prove a hole is filled.
+ // Simulation waits when an intermediate tick below maxRemoteTick is missing.
  std::unordered_map<uint32_t,uint8_t> local{{0,0},{2,16}},remote{{0,0},{2,8}};
  auto lookup=[&](uint32_t t,uint8_t& v){auto i=remote.find(t);if(i==remote.end())return false;v=i->second;return true;};
  uint8_t li=1,ri=2;CHECK(net::read_input_pair(local,0,lookup,li,ri)&&li==0&&ri==0);

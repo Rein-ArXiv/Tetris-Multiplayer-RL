@@ -1780,7 +1780,7 @@ inline void json_post(httplib::Server &server, const std::string &path, httplib:
     svr.set_payload_max_length(64 * 1024);
 
     std::mutex budget_mu;
-    RequestBudget relayRequests, publicRequests, guests, botStarts, gameStarts, accountChanges;
+    RequestBudget relayRequests, publicRequests, guests, botStarts, botClaims, gameStarts, accountChanges;
     GameTickets gameTickets;
     // Guests create durable rows: give them a separate, much smaller budget.
     svr.set_pre_routing_handler(
@@ -1789,25 +1789,30 @@ inline void json_post(httplib::Server &server, const std::string &path, httplib:
                 credentials::equal_secret(req.get_header_value("X-Relay-Secret"), relay_secret_);
             const int64_t now = std::chrono::duration_cast<std::chrono::seconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
-            const std::string ip = rate_limit_key(req, trust_loopback_proxy_);
+            const std::string ip = rate_limit_key(req, trust_loopback_proxy_, 64);
+            const std::string siteKey = rate_limit_key(req, trust_loopback_proxy_, 48);
             std::lock_guard<std::mutex> lk(budget_mu);
             int retry = 1;
             bool allowed = (trustedRelay ? relayRequests : publicRequests).allow(ip,
                                           now, trustedRelay ? 512 : 60, 1);
             if (allowed && req.method == "POST" && req.path == "/v1/guest") {
-                allowed = guests.allow(ip, now, 10, 60);
+                allowed = guests.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (allowed && req.method == "POST" && req.path == "/v1/bots/challenge") {
-                allowed = botStarts.allow(ip, now, 5, 60);
+                allowed = botStarts.allow(siteKey, now, 5, 60);
+                retry = 60;
+            }
+            if (allowed && req.method == "POST" && req.path == "/v1/bots/claim") {
+                allowed = botClaims.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (allowed && req.method == "POST" && req.path == "/v1/game-tickets") {
-                allowed = gameStarts.allow(ip, now, 10, 60);
+                allowed = gameStarts.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (allowed && req.method == "POST" && req.path.rfind("/v1/account/",0)==0) {
-                allowed = accountChanges.allow(ip, now, 10, 60);
+                allowed = accountChanges.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (!allowed) {
@@ -1849,16 +1854,18 @@ pre-routing은 본문을 읽기 전에 실행되므로, 429를 만든 시점에�
 **현재 소스 발췌 — `meta/api_server.cpp`**
 
 ```cpp
-std::string rate_limit_key(const httplib::Request& req, bool trust_proxy)
+std::string rate_limit_key(const httplib::Request& req, bool trust_proxy, int ipv6_bits = 64)
 {
     // httplib stores fields in an unordered_multimap. Duplicate fields have
     // no portable wire order, so require a single proxy-generated field.
-    if (trust_proxy && core::is_loopback(req.remote_addr) &&
-        req.get_header_value_count("X-Forwarded-For") == 1) {
-        auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
-        if (!ip.empty()) return core::ip_bucket_from_text(ip);
+    if (trust_proxy && core::is_loopback(req.remote_addr)) {
+        if (req.get_header_value_count("X-Forwarded-For") == 1) {
+            auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
+            if (!ip.empty()) return core::ip_bucket_from_text(ip, ipv6_bits);
+        }
+        return "invalid-xff";
     }
-    return core::ip_bucket_from_text(req.remote_addr);
+    return core::ip_bucket_from_text(req.remote_addr, ipv6_bits);
 }
 ```
 
@@ -2219,7 +2226,7 @@ public:
                                               const std::string& icon_id,
                                               int timeout_s = 5,
                                               int* out_http_status = nullptr);
-    // nullopt means no validated receipt, not proof that no DB write occurred.
+    // Returns nullopt when no validated receipt was received.
     // Retrying a logical match must reuse its match_uuid and identical fields.
     std::optional<MatchResult> post_match    (const std::string& match_uuid,
                                               int64_t player_a, int64_t player_b,
@@ -2493,11 +2500,8 @@ MetaClient::post_match(const std::string& match_uuid,
     if (!relay_secret_.empty()) {
         headers.emplace("X-Relay-Secret", relay_secret_);
     }
-    // Bound retry admission with a shared deadline and reuse the exact key/body.
-    // Per-call connect/read/write timeouts are separate; an in-flight request,
-    // DNS resolution or scheduling can exceed the remaining wall-clock budget.
-    // This is not a hard end-to-end cancellation deadline. A missing response
-    // does not prove that the service failed to commit the match.
+    // Bound retry admission with a shared deadline and reuse the exact key/body,
+    // clamping each per-attempt socket timeout to the remaining retry budget.
     const auto deadline = std::chrono::steady_clock::now()
                         + std::chrono::seconds(std::max(1, timeout_s));
     auto remaining_s = [&]() -> int {

@@ -38,7 +38,6 @@ cmake --build out/study-29-sdl
   숨겨진 스폰 행이나 바깥 상태에서 보드 안으로 복구하는 이동은 이번 계약 밖이다.
 - renderer/vertex_buffer.{h,cpp}: replace_same_size는 같은 이름·정점 수로 저장소를
   다시 정의한다. DynamicDraw는 힌트다. 인수 오류는 GL 호출 없이 거부한다.
-  GL 오류 후 저장소 원복은 보장하지 않으며, main은 그리기를 중단하고 정리한다.
 - src/main.cpp: 세션이 Piece 값을 소유. 입력 → 이동 → 성공 시 좌표/정점/버퍼 갱신 →
   유효한 layout에서 보드와 블록 그리기. 모든 칸이 안에 있어 정점 수는24다.
   GPU 갱신은 layout 유효성 분기보다 먼저여서 최소화 상태에서도 복사본을 방치하지 않는다.

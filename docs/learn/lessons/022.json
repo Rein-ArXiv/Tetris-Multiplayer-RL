@@ -105,7 +105,7 @@
     },
     {
       "title": "clear와 submit을 다른 함수로 분리한다",
-      "body": "`begin_color_frame`은 drawable 크기와 배경값을 검사한 뒤 viewport·clear color·clear를 수행합니다. `submit_triangles`는 범위를 검사하고 프로그램·VAO를 선택한 뒤 draw합니다. 제출 함수에는 clear나 viewport 변경이 없습니다.\n\n```text\n프레임 시작 → begin_color_frame\n          → submit A\n          → submit B\n          → platform_present\n```\n\n기존 한 번 그리기 API는 두 함수를 차례로 부르는 래퍼로 유지합니다. 잘못된 정점 범위로 호출한 래퍼가 먼저 화면을 지우지 않도록, 범위와 이름은 begin보다 앞에서 검사합니다.\n\n이 함수들은 모든 GL 상태를 복구하는 범용 렌더러가 아닙니다. 제출 후 프로그램과 VAO를 0으로 해제하며, viewport·clear color·블렌드 상태는 설정된 대로 남습니다. scissor·깊이·스텐실 비활성, 전체 색 쓰기 등 실습의 전제는 헤더에 명시합니다. clear는 viewport로 잘리지 않습니다.",
+      "body": "`begin_color_frame`은 drawable 크기와 배경값을 검사한 뒤 viewport·clear color·clear를 수행합니다. `submit_triangles`는 범위를 검사하고 프로그램·VAO를 선택한 뒤 draw합니다. 제출 함수에는 clear나 viewport 변경이 없습니다.\n\n```text\n프레임 시작 → begin_color_frame\n          → submit A\n          → submit B\n          → platform_present\n```\n\n기존 한 번 그리기 API는 두 함수를 차례로 부르는 래퍼로 유지합니다. 잘못된 정점 범위로 호출한 래퍼가 먼저 화면을 지우지 않도록, 범위와 이름은 begin보다 앞에서 검사합니다.\n\n제출 후 프로그램과 VAO를 0으로 해제하며, viewport·clear color·블렌드 상태는 설정된 대로 남습니다. scissor·깊이·스텐실 비활성, 전체 색 쓰기 등 실습의 전제는 헤더에 명시합니다. clear는 viewport로 잘리지 않습니다.",
       "codes": [
         {
           "label": "프레임 초기화",
@@ -227,7 +227,7 @@
     },
     {
       "title": "색 공간과 현재 구현의 경계를 확인한다",
-      "body": "CPU의 수식은 선형 채널 값의 합성을 모델링합니다. 빛의 세기를 섞는 의미를 가지려면 RGB가 선형값이어야 합니다. sRGB로 저장된 바이트를 그대로 같은 식에 넣는 것과 sRGB를 선형값으로 풀고 합성한 뒤 다시 인코딩하는 것은 결과가 다릅니다.\n\n이번 GL 실험은 수치 계산을 비교하기 위해 FRAMEBUFFER_SRGB와 dithering을 끕니다. Dithering은 적은 색 단계에서 띠가 보이는 현상을 줄이기 위해 인접 픽셀의 양자화 값을 조절하는 처리입니다. shader가 출력한 숫자를 같은 채널 수치로 섞는 조건입니다. 이 설정만으로 실제 모니터까지 색이 정확해지는 것은 아닙니다. 여기의 PNG도 수치 비교 그림이며 완전한 색 관리 예제가 아닙니다.\n\n현재 게임의 글리프 shader에서 `sampled * v_color`는 글자 RGB를 유지하고 alpha에 coverage를 곱합니다. RGB에 coverage를 미리 곱한 선곱 출력으로 오해하면 SRC_ALPHA와 겹쳐 두 번 곱하게 됩니다. 현재 BlendFunc의 저장 alpha 식도 투명한 렌더 타깃을 도입할 때 다시 검토해야 합니다.",
+      "body": "CPU의 수식은 선형 채널 값의 합성을 모델링합니다. 빛의 세기를 섞는 의미를 가지려면 RGB가 선형값이어야 합니다. sRGB로 저장된 바이트를 그대로 같은 식에 넣는 것과 sRGB를 선형값으로 풀고 합성한 뒤 다시 인코딩하는 것은 결과가 다릅니다.\n\n이번 GL 실험은 수치 계산을 비교하기 위해 FRAMEBUFFER_SRGB와 dithering을 끕니다. Dithering은 적은 색 단계에서 띠가 보이는 현상을 줄이기 위해 인접 픽셀의 양자화 값을 조절하는 처리입니다. shader가 출력한 숫자를 같은 채널 수치로 섞는 조건입니다. 이 설정만으로 실제 모니터까지 색이 정확해지는 것은 아닙니다.\n\n현재 게임의 글리프 shader에서 `sampled * v_color`는 글자 RGB를 유지하고 alpha에 coverage를 곱합니다. RGB에 coverage를 미리 곱한 선곱 출력으로 오해하면 SRC_ALPHA와 겹쳐 두 번 곱하게 됩니다. 현재 BlendFunc의 저장 alpha 식도 투명한 렌더 타깃을 도입할 때 다시 검토해야 합니다.",
       "reference": {
         "path": "renderer/gl_shaders.h",
         "symbol": "vec4 c = sampled * v_color;",

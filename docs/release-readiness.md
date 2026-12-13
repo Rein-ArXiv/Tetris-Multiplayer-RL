@@ -145,12 +145,12 @@ $env:TETRIS_RELAY_SECRET = (Get-Content C:\EntrisSecrets\relay-secret -Raw).Trim
 ```powershell
 # 터미널 B
 $env:TETRIS_RELAY_SECRET = (Get-Content C:\EntrisSecrets\relay-secret -Raw).Trim()
-.\build-secure\Release\tetris_relay_reactor.exe --port 7777 --loops 1 --loopback-only --max-sessions-per-ip 128 --meta http://127.0.0.1:8080
+.\build-secure\Release\tetris_relay_reactor.exe --port 7777 --loops 1 --loopback-only --trust-loopback-proxy --meta http://127.0.0.1:8080
 ```
 
 ```powershell
 # 터미널 C: 실제 게임 도메인의 체인·키를 보호된 경로에 준비한다.
-.\build-secure\Release\tetris_wss_gateway.exe --port 8443 --backend-port 7777 --cert C:\EntrisSecrets\tls\fullchain.pem --key C:\EntrisSecrets\tls\privkey.pem --origin https://game.example.com
+.\build-secure\Release\tetris_wss_gateway.exe --port 8443 --backend-port 7777 --forward-client-ip --cert C:\EntrisSecrets\tls\fullchain.pem --key C:\EntrisSecrets\tls\privkey.pem --origin https://game.example.com
 ```
 
 5. 기존 사용자 토큰으로 같은 RP/아이콘이 보이는지, 두 사용자 대전 결과가 한 번만

@@ -1172,15 +1172,15 @@
           "previous": "unit-056",
           "next": "unit-058",
           "validation": [
-            "Release SCRIPTED52/SDL53 CTests・누적 SDL tetris와 데모 빌드・경고0",
-            "Clip 투영・INT_MAX 산술・유효하지 않은 최소 Layout・동일/빈/순환 상태 경계・용량과 입력 보존・명시적 finish・실패 후 재시도 거부・2000 장면의 정점/해시 보존",
+            "Release SCRIPTED52/SDL53 CTests·누적 SDL tetris와 데모 빌드·경고0",
+            "Clip 투영·INT_MAX 산술·유효하지 않은 최소 Layout·동일/빈/순환 상태 경계·용량과 입력 보존·명시적 finish·실패 후 재시도 거부·2000 장면의 정점/해시 보존",
             "SDL offscreen llvmpipe에서 진행6/종료1/메뉴의 기존 경로 픽셀 차이0; 세 Layout의 겹치는 A→B→A 시저 결과를 독립 RGB 마스크와 전체 픽셀 비교",
             "CPU UBSan 및 새 상태 선대입/clear 누락/실패 고정 누락 세 Release 변형 거부",
-            "실제 함수 추출 재현: 수정 전 CPU 사용 중 이미지 삭제・죽은 텍스처 이름 제출 각각1회; 수정 후 이미지 삭제/종료・무효/반복해제・다른 텍스처・이름 재사용 순서 검사와 UBSan 통과",
-            "실제 글리프 종료/부모 렌더러 종료의 소스 순서 검사; 루트 클라이언트 빌드・16 CTests・기존 sim_hash_dump 골든 유지",
-            "수동 GUI/모니터 표시・Windows/macOS 네이티브 실행 미수행; 픽셀 검사는 offscreen GL, 루트 수명 검사는 함수 추출 대역 범위"
+            "실제 함수 추출 재현: 수정 전 CPU 사용 중 이미지 삭제·죽은 텍스처 이름 제출 각각1회; 수정 후 이미지 삭제/종료·무효/반복해제·다른 텍스처·이름 재사용 순서 검사와 UBSan 통과",
+            "실제 글리프 종료/부모 렌더러 종료의 소스 순서 검사; 루트 클라이언트 빌드·16 CTests·기존 sim_hash_dump 골든 유지",
+            "수동 GUI/모니터 표시·Windows/macOS 네이티브 실행 미수행; 픽셀 검사는 offscreen GL, 루트 수명 검사는 함수 추출 대역 범위"
           ],
-          "deliverable": "시저 영역・용량・프레임 종료의 제출 경계를 누적 게임에 연결하고 이미지 해제 전 미제출 사용을 처리한다."
+          "deliverable": "시저 영역·용량·프레임 종료의 제출 경계를 누적 게임에 연결하고 이미지 해제 전 미제출 사용을 처리한다."
         },
         {
           "id": "unit-058",
@@ -1197,14 +1197,14 @@
           "next": "unit-059",
           "validation": [
             "Release SCRIPTED54/SDL55 CTests, 누적 tetris/CPU demo 빌드, -Wall -Wextra -Wpedantic 경고0",
-            "57개 로더 진입점 각각 누락/전체 누락/재로드 초기화; RGBA view 길이・정수 범위・방향・불투명 자료 검사",
-            "학습 Texture의 25개 GL 연산 각각 실패/이름0/진입 오류/장치 크기 제한/업로드 실패 뒤 재시도; 복사・정상 복원・소유권/해제 검사",
-            "Quad의 position/UV stride16/offset8・바인딩 실패 시 업로드 금지・초기화 단계 실패/핸들0/속성/유니폼 실패 정리; Texture와 Quad UBSan",
+            "57개 로더 진입점 각각 누락/전체 누락/재로드 초기화; RGBA view 길이·정수 범위·방향·불투명 자료 검사",
+            "학습 Texture의 25개 GL 연산 각각 실패/이름0/진입 오류/장치 크기 제한/업로드 실패 뒤 재시도; 복사·정상 복원·소유권/해제 검사",
+            "Quad의 position/UV stride16/offset8·바인딩 실패 시 업로드 금지·초기화 단계 실패/핸들0/속성/유니폼 실패 정리; Texture와 Quad UBSan",
             "SDL offscreen llvmpipe LLVM21.1.8: 다른 유닛/PBO/정렬8/행길이19/건너뛰기 상태에서 3×2 RGBA 24바이트 업로드/읽기 동일, CPU 자료 수정 뒤 저장소 보존, 모든 저장 상태 복원",
             "640×480 프레임버퍼에 세 Layout(640×480,639×477,479×479) 적용: 아이콘 9216/9025/5184픽셀 정확, 아이콘 밖 전체 픽셀 보존",
             "행 건너뛰기 초기화 누락/실패 객체 공개/실패 객체 누수 세 Release 변형 거부",
-            "실제 image_create_rgba 함수 추출+실제 upload_rgba8: 수정 전 업로드 오류에도 used 핸들 반환 재현, 수정 후 모든 GL 연산 실패 시 0/미등록/해제와 빈 슬롯 재사용 검사; 루트 클라이언트 빌드・16CTest・기존 해시 골든 유지",
-            "Windows max 함수형 매크로를 정의한 실제 업로드/등록 함수 추출 컴파일・UBSan 검사 통과; Windows SDK 네이티브 빌드 증거와 구별",
+            "실제 image_create_rgba 함수 추출+실제 upload_rgba8: 수정 전 업로드 오류에도 used 핸들 반환 재현, 수정 후 모든 GL 연산 실패 시 0/미등록/해제와 빈 슬롯 재사용 검사; 루트 클라이언트 빌드·16CTest·기존 해시 골든 유지",
+            "Windows max 함수형 매크로를 정의한 실제 업로드/등록 함수 추출 컴파일·UBSan 검사 통과; Windows SDK 네이티브 빌드 증거와 구별",
             "수동 GUI/모니터/타OS 미검증; root 업로드 실패 재현은 GL 대역이며 실제 장치 메모리 부족 유발 검사가 아님; C++ 할당 실패는 선행 슬롯 확보 구조로 검토하고 강제 주입하지 않음"
           ],
           "deliverable": "RGBA8 입력을 검증해 GPU 텍스처를 소유하고 고정 아이콘을 누적 게임에 표시하며 업로드 실패와 상태 복원을 처리한다."
@@ -1233,7 +1233,7 @@
             "root 클라이언트 빌드/16CTest 및 sim_hash_dump 기존 골든 동일",
             "수동 GUI/모니터/타OS 네이티브 실행 미검증; 준비한 파일 코퍼스와 할당 실패 검사이며 전체 포맷 퍼징/실제 GPU OOM 검사가 아님"
           ],
-          "deliverable": "제한된 PNG/JPEG 읽기・RGBA 소유/디코더 예외 정리・파일 아이콘의 누적 게임 연결"
+          "deliverable": "제한된 PNG/JPEG 읽기·RGBA 소유/디코더 예외 정리·파일 아이콘의 누적 게임 연결"
         },
         {
           "id": "unit-060",
@@ -1253,13 +1253,13 @@
             "학습/현재 HandlePool 각각 UBSan: 512회 확장과 포인터 유지, 복사/삭제/재사용/clear/외부풀/다른T·번역단위/잘못된토큰/할당실패/발급소진",
             "ImageStore UBSan+GL 대역: 복수이미지/파일로드/무효자료/업로드실패/출력보존/등록공간소진/clear/소멸 후 live GL 이름0",
             "실제 루트 함수 추출: 수정 전 stale handle의 새이미지 조회/오삭제 재현; 수정 후 조회/기본·회전draw/해제/재초기화에서 stale 거절",
-            "루트 Entry 할당과 업로드 후 슬롯 등록 bad_alloc 주입, 모든 GL upload 단계 실패/크기제한/번호소진에서 공개 핸들0・미등록・GPU정리; 미제출사용 flush→delete 순서 검사",
+            "루트 Entry 할당과 업로드 후 슬롯 등록 bad_alloc 주입, 모든 GL upload 단계 실패/크기제한/번호소진에서 공개 핸들0·미등록·GPU정리; 미제출사용 flush→delete 순서 검사",
             "발급 번호 비교 누락 mutation을 Release 계약 검사가 거부; Windows max 매크로를 정의한 현재 helper/API 추출 컴파일",
             "SDL offscreen llvmpipe: 파일청록/절차적주황 두 아이콘×3Layout(640×480,639×477,479×479) 전체 RGBA 일치와 바깥보존; stale draw 거절/재로드/clear",
-            "root 클라이언트 빌드/16CTest・기존 sim_hash_dump 골든 동일; 59차시 루트 decode 예외 정리/BitmapReadLock 대역 회귀 유지",
+            "root 클라이언트 빌드/16CTest·기존 sim_hash_dump 골든 동일; 59차시 루트 decode 예외 정리/BitmapReadLock 대역 회귀 유지",
             "수동 GUI/타OS 네이티브 실행 및 실제 GPU OOM 미검증. 핸들 발급 상태는 단일 렌더링 스레드용이며 보안·직렬화 식별자가 아님"
           ],
-          "deliverable": "발급 번호를 검사하는 이미지 저장소・등록/해제 실패 계약・두 아이콘을 핸들로 선택하는 누적 게임"
+          "deliverable": "발급 번호를 검사하는 이미지 저장소·등록/해제 실패 계약·두 아이콘을 핸들로 선택하는 누적 게임"
         },
         {
           "id": "unit-061",
@@ -2888,7 +2888,7 @@
             "현재 소스 심볼·인라인14스니펫·Part 원문 발췌 대조",
             "수동GUI·스크린샷·공개배포 없음"
           ],
-          "deliverable": "132-backpressure: 제한 FIFO·high/low·CAS 선예약·실제 양방향 릴레이·역방향 유지·배수/정체/폐기"
+          "deliverable": "132-backpressure: 제한 FIFO·high/low·CAS 선예약·실제 양방향 릴레이·역방향 유지·드레인(비우기)/정체/폐기"
         },
         {
           "id": "unit-133",
@@ -3203,7 +3203,7 @@
             "현재 reactor partial/EAGAIN 수정 전3실패→수정 후3통과, 실제meta/SQLite23통합 통과",
             "현재 reactor ASan/UBSan12통합·종료stderr 검사, peer-close3·명시적 현재 바이너리 tx-budget1 통과"
           ],
-          "deliverable": "판정·저장 사유와 프로필 적용을 구분하고 FIFO 결과 통지·유한 배수 종료를 구현"
+          "deliverable": "판정·저장 사유와 프로필 적용을 구분하고 FIFO 결과 통지·유한 드레인(비우기) 종료를 구현"
         },
         {
           "id": "unit-147",
@@ -3690,7 +3690,7 @@
             "현재 WindowsAPI는 공식 계약/코드로 검토; Windows 전용 변환 CTest·Unicode HTTP회귀는 단원 푸시 CI에서 실제 검증 필요",
             "인라인6·현재 참조·누적 보존 검사 통과; 실제 Windows 서비스 설치/권한 이전/MinGW 링크 실행은 별도"
           ],
-          "deliverable": "Windows 넓은 인자를 UTF-8로 전달하고 LF/CRLF 공지를 해석하며 Unicode DB의 재시작을 확인합니다."
+          "deliverable": "Windows UTF-16 와이드 문자 인자를 UTF-8로 전달하고 LF/CRLF 공지를 해석하며 Unicode DB의 재시작을 확인합니다."
         },
         {
           "id": "unit-171",

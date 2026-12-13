@@ -1018,10 +1018,23 @@ lockstep 의 INPUT 프레임은 `[from:4][cnt:2][inputs:cnt]` 다 ([Part 6](./pa
                 // Check all eligible new keys before applying this batch. Partial
                 // admission could ACK beyond an input we silently dropped.
                 size_t newEntries = 0;
+                bool conflictingDuplicate = false;
                 for (uint16_t i = 0; i < cnt; ++i) {
                     const uint32_t tick = from + i;
-                    if (eligible(tick) && remoteInputs.find(tick) == remoteInputs.end())
+                    if (!eligible(tick)) continue;
+                    auto existing = remoteInputs.find(tick);
+                    if (existing == remoteInputs.end()) {
                         ++newEntries;
+                    } else if (existing->second != arr[i]) {
+                        conflictingDuplicate = true;
+                        break;
+                    }
+                }
+                if (conflictingDuplicate) {
+                    NET_WARN("[NET] Conflicting duplicate INPUT tick; closing session");
+                    connectionFailed = true;
+                    quit = true;
+                    break;
                 }
                 if (newEntries > kMaxRemoteInputs - remoteInputs.size()) {
                     NET_WARN("[NET] INPUT storage limit reached; rejecting entire batch");
@@ -1381,22 +1394,24 @@ ingress:
 **현재 소스 발췌 — `meta/api_server.cpp`**
 
 ```cpp
-std::string rate_limit_key(const httplib::Request& req, bool trust_proxy)
+std::string rate_limit_key(const httplib::Request& req, bool trust_proxy, int ipv6_bits = 64)
 {
     // httplib stores fields in an unordered_multimap. Duplicate fields have
     // no portable wire order, so require a single proxy-generated field.
-    if (trust_proxy && core::is_loopback(req.remote_addr) &&
-        req.get_header_value_count("X-Forwarded-For") == 1) {
-        auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
-        if (!ip.empty()) return core::ip_bucket_from_text(ip);
+    if (trust_proxy && core::is_loopback(req.remote_addr)) {
+        if (req.get_header_value_count("X-Forwarded-For") == 1) {
+            auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
+            if (!ip.empty()) return core::ip_bucket_from_text(ip, ipv6_bits);
+        }
+        return "invalid-xff";
     }
-    return core::ip_bucket_from_text(req.remote_addr);
+    return core::ip_bucket_from_text(req.remote_addr, ipv6_bits);
 }
 ```
 
 기본값은 전달 헤더를 신뢰하지 않는 것이다. 운영자가 `--trust-loopback-proxy`를 켜고 실제 peer가 loopback인 경우에만 XFF를 사용한다. 로컬 요청이라는 이유만으로 임의 헤더를 신뢰하지 않는다.
 
-신뢰한 프록시가 자신이 확인한 주소를 XFF 맨 오른쪽에 넣는 구성이어야 한다. `rfind(',')`는 그 마지막 토큰을 고른다. **프록시의 헤더 덮어쓰기/추가 설정도 이 계약의 일부**이며, 프록시 제품의 모든 기본값이 같다고 가정하지 않는다. `CF-Connecting-IP`는 일반 프록시가 클라이언트 입력을 그대로 전달할 수 있어 meta에서는 무시한다. 프록시가 별도 호스트라면 이 옵션의 신뢰 범위 밖이다.
+신뢰한 프록시가 단일 `X-Forwarded-For` 헤더 맨 오른쪽에 자신이 확인한 주소를 추가하는 구성이어야 한다. `core::forwarded_address`의 `find_last_of(',')`가 마지막 토큰을 추출하며, 중복되거나 파싱에 실패한 XFF는 루프백 버킷 오염을 막기 위해 `"invalid-xff"` 버킷으로 격리한다. **프록시의 헤더 덮어쓰기/추가 설정도 이 계약의 일부**이며, 프록시 제품의 모든 기본값이 같다고 가정하지 않는다. `CF-Connecting-IP`는 일반 프록시가 클라이언트 입력을 그대로 전달할 수 있어 meta에서는 무시한다. 프록시가 별도 호스트라면 이 옵션의 신뢰 범위 밖이다.
 
 두 배치의 결과가 다르다.
 

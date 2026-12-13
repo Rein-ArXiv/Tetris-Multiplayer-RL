@@ -1,8 +1,7 @@
 #ifndef STUDY_CREDENTIALS_CREDENTIAL_LAB_H
 #define STUDY_CREDENTIALS_CREDENTIAL_LAB_H
 
-// Teaching lab for credential representation. Local lab only:
-// no network, no database, and no printing secrets. Not production.
+// Local in-memory credential hashing and constant-time comparison helpers.
 
 #include <openssl/crypto.h>
 #include <openssl/evp.h>

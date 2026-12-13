@@ -6,8 +6,7 @@
 // stores no OS handles and writes no logs itself: Device owns PCM and may
 // allocate or call the OS in open/replace/play/stop/close. Device's default
 // construction, play, stop and close must not throw. Cue creation may throw.
-// The backend must finish worker reads before releasing its PCM in close.
-// Stopping queued work does not guarantee the speaker is instantly silent.
+// The backend finishes worker reads before releasing PCM buffers in close().
 //
 // Acceptance vs. hearing: a Delivery of started means the backend accepted the
 // cue, not that the listener heard it - the mixer may be muted, busy, or the

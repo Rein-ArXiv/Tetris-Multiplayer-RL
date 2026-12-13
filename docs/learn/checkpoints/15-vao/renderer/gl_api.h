@@ -50,8 +50,7 @@ constexpr GLenum AttribNormalized = 0x886A;
 constexpr GLenum AttribBufferBinding = 0x889F;
 constexpr GLenum AttribPointer = 0x8645;
 
-// Looks up an entry point. A non-null result alone does not prove support;
-// the caller also verifies the context version/features. Converting void* to a
+// Looks up a GL entry point for the verified context. Converting void* to a
 // function pointer is the platform (SDL) contract, not a universally
 // portable ISO rule.
 using Resolver = void* (*)(const char*);

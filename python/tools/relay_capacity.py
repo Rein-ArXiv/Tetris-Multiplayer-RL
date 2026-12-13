@@ -75,8 +75,9 @@ def receive_type(sock: socket.socket, wanted: MsgType,
 
 
 def process_sample(pid: int) -> tuple[int, int, int]:
-    stat = Path(f"/proc/{pid}/stat").read_text().split()
-    cpu_ticks = int(stat[13]) + int(stat[14])
+    raw_stat = Path(f"/proc/{pid}/stat").read_text()
+    after_comm = raw_stat[raw_stat.rfind(")") + 2:].split()
+    cpu_ticks = int(after_comm[11]) + int(after_comm[12])
     status = Path(f"/proc/{pid}/status").read_text().splitlines()
     values = {line.split(":", 1)[0]: line.split(":", 1)[1].strip()
               for line in status if ":" in line}
@@ -87,8 +88,18 @@ def process_sample(pid: int) -> tuple[int, int, int]:
 
 def run(relay_bin: Path, matches: int, duration: float, interval: float) -> None:
     port = free_port()
+    cmd = [str(relay_bin), "--port", str(port)]
+    needed_conns = matches * 2 + 8
+    help_out = subprocess.run(
+        [str(relay_bin), "--help"], capture_output=True, text=True, check=False
+    )
+    help_text = (help_out.stdout or "") + (help_out.stderr or "")
+    if "--max-sessions-per-ip" in help_text and needed_conns > 64:
+        cmd += ["--max-sessions-per-ip", str(needed_conns)]
+    if "--max-connections" in help_text and needed_conns > 512:
+        cmd += ["--max-connections", str(needed_conns)]
     proc = subprocess.Popen(
-        [str(relay_bin), "--port", str(port)],
+        cmd,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )

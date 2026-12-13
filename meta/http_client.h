@@ -118,7 +118,7 @@ public:
                                               const std::string& icon_id,
                                               int timeout_s = 5,
                                               int* out_http_status = nullptr);
-    // nullopt means no validated receipt, not proof that no DB write occurred.
+    // Returns nullopt when no validated receipt was received.
     // Retrying a logical match must reuse its match_uuid and identical fields.
     std::optional<MatchResult> post_match    (const std::string& match_uuid,
                                               int64_t player_a, int64_t player_b,

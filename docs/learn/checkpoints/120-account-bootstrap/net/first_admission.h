@@ -148,8 +148,7 @@ class FirstAdmission {
     return state_;
   }
 
-  // Bytes the owner may hand to feed() next. The owner must poll() before the
-  // next read; this is not a general-purpose buffer query.
+  // Remaining byte capacity for the next feed() call after poll().
   std::size_t read_capacity() const noexcept {
     if (state_ != AdmissionState::waiting) {
       return 0;

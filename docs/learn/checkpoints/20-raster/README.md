@@ -40,7 +40,7 @@ coordinates_demo와 기존 좌표 실험 probe/검사는 그대로 보존한다.
 
 - CPU sample_triangle은 GL과 동일한 래스터라이저가 아니다. boundary는 경계 진단이며
   공유 변의 소유권을 선택하지 않는다. 내부/바깥 전에 유한성·좌표 절댓값≤1,000,000 검사.
-- 계산된 면적 0은 nullopt. 임의의 거의 퇴화한 실수 기하를 정확히 판정한다고 보장하지 않는다.
+- 계산된 면적 0은 nullopt.
 - pixel_center는 기본 단일 샘플 위치 x+.5/y+.5를 계산한다. MSAA는 구현하지 않는다.
 - RGB 가중합은 이번 동일한 clip w=1의 smooth 보간과 대응한다. 일반 원근 보간은 아니다.
 - main은 DrawArrays(TRIANGLES,0,3)으로만 사용한다. 셰이더 색 배열은 gl_VertexID0..2 전제.

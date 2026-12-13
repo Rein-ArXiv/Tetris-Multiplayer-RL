@@ -296,8 +296,7 @@ void audio_unload_sound(AudioHandle handle)
     for (int i = 0; i < MAX_SFX_VOICES; ++i)
     {
         if (!s_sfxVoices[i] || s_sfxHandles[i] != handle) continue;
-        // DestroyVoice waits until this voice can no longer read the PCM.
-        // A bounded polling timeout is not proof that the buffer is unused.
+        // DestroyVoice blocks until this voice can no longer read the PCM buffer.
         s_sfxVoices[i]->DestroyVoice();
         s_sfxVoices[i] = nullptr;
         s_sfxFormats[i] = {};

@@ -35,7 +35,6 @@ inline bool link_program(const study_gl::GlApi& gl, study_gl::Program& program,
 }
 // Exclusive opaque pass, current GL3.3 Core/default framebuffer, FILL mode,
 // default write masks and depth/stencil/rasterizer-discard disabled.
-// This helper is not a general state save/restore boundary.
 inline bool configure(const study_gl::GlApi& gl) noexcept {
     using namespace study_gl;
     if(gl.GetError())return false;

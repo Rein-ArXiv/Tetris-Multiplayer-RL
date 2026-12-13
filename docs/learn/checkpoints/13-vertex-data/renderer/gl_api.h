@@ -28,8 +28,7 @@ constexpr GLenum MinorVersion = 0x821C;
 constexpr GLenum ContextProfileMask = 0x9126;
 constexpr GLint CoreProfileBit = 0x00000001;
 
-// Looks up an entry point. A non-null result alone does not prove support;
-// the caller also verifies the context version/features. Converting void* to a
+// Looks up a GL entry point for the verified context. Converting void* to a
 // function pointer is the platform (SDL) contract, not a universally
 // portable ISO rule.
 using Resolver = void* (*)(const char*);

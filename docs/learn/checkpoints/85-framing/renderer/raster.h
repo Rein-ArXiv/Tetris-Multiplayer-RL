@@ -11,8 +11,7 @@ namespace study_raster {
 struct Point { double x, y; };
 struct Weights { double a, b, c; };
 
-// boundary is diagnostic only: it does not choose shared-edge ownership and
-// makes no claim about GL include/exclude rule compliance.
+// Classify a sample point relative to a directed triangle's three half-planes.
 enum class Region { outside, boundary, inside };
 
 struct Sample { Weights weights; Region region; };

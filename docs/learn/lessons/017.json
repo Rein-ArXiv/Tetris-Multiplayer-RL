@@ -259,7 +259,7 @@
       ],
       "reference": {
         "path": "renderer/renderer.cpp",
-        "symbol": "gl_UseProgram(s_prog);",
+        "symbol": "gl_Uniform2f(s_u_screen",
         "invariant": "링크한 프로그램의 이름을 그리기에 사용할 상태로 선택한다.",
         "mayDiffer": "실제 렌더러는 프레임과 배치 흐름 속에서 프로그램·uniform·VAO 등을 설정한다.",
         "omitted": "이 실험은 draw를 호출하지 않으며 전체 프레임 상태는 다음 단계에서 다룬다."

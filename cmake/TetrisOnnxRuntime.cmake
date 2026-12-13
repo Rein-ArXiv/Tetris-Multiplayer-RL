@@ -1,5 +1,4 @@
-# Select the compiler target, then validate the chosen SDK layout.
-# File presence does not prove binary ABI compatibility or deployment completeness.
+# Select the compiler target and validate the ONNX Runtime SDK directory layout.
 function(tetris_import_onnxruntime root)
   if("${root}" STREQUAL "")
     message(FATAL_ERROR "tetris_import_onnxruntime: root argument is required")

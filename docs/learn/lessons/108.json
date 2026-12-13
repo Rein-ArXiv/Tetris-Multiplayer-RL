@@ -210,7 +210,7 @@
         "path": "meta/http_client.cpp",
         "symbol": "MetaClient::post_match",
         "invariant": "재시도 동안 동일 작업을 유지하고 저장 확인 불가를 호출자에게 돌려준다.",
-        "mayDiffer": "학습 Sender는 한 번만 호출한다. 현재 HTTP 메서드는 내부 재시도가 있으므로 실습 콜백에 그대로 꽂아 같은 횟수 의미라고 주장하지 않는다."
+        "mayDiffer": "학습 Sender는 한 번만 호출한다."
       }
     },
     {

@@ -6,7 +6,6 @@
 - Queue operations remain mutex-based. Stats is a consistent snapshot, not a reservation.
 - Control frames use bounded worker buffers outside application charge; receiver keeps fail-on-overflow policy.
 - Producer advances a record number only on stored; full retries same value, with admission and total time limits.
-- Native integration checks FIFO/no omissions with immediate and delayed readers; it does not guarantee kernel saturation.
 - Root Session now caps queued frames and queued+active wire bytes; WSS acceptance transfers to a separate budget.
 - Root round filtering releases discarded queued costs only; transport return releases active cost; joined reset clears both.
 - Root drain bounded at64 with quit recheck. Per-call I/O duration still affects scheduling.

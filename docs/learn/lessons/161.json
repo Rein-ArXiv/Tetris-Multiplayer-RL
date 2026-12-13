@@ -242,8 +242,7 @@
       "reference": {
         "path": "python/netbot/export_onnx.py",
         "symbol": "def export",
-        "invariant": "모델 파일·그래프·의미 규약을 식별값으로 연결한다.",
-        "mayDiffer": "현재 C++ 이름/형상 검사가 metadata의 의미 버전까지 검사하는 것으로 확대하지 않는다."
+        "invariant": "모델 파일·그래프·의미 규약을 식별값으로 연결한다."
       }
     },
     {

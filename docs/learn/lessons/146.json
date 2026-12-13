@@ -27,7 +27,7 @@
         "path": "net/match_result.h",
         "symbol": "enum class ResultStatus",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -37,7 +37,7 @@
         "path": "net/match_result.h",
         "symbol": "enum class ResultStatus",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -54,7 +54,7 @@
         "path": "net/match_result.h",
         "symbol": "enum class ResultStatus",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -71,7 +71,7 @@
         "path": "net/match_result.h",
         "symbol": "enum class ResultStatus",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -88,7 +88,7 @@
         "path": "net/match_result.h",
         "symbol": "enum class ResultStatus",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -105,7 +105,7 @@
         "path": "net/match_result.h",
         "symbol": "enum class ResultStatus",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -115,7 +115,7 @@
         "path": "server/reactor_relay.cpp",
         "symbol": "void send_result_frames",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -132,12 +132,12 @@
         "path": "server/reactor_relay.cpp",
         "symbol": "void send_result_frames",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
       "title": "종료 요청은 즉시 버리기와 다르다",
-      "body": "상대가 떠나 생존자에게 결과를 알리고 연결을 종료한다고 합시다. 결과를 큐에 넣은 직후 소켓을 닫으면 커널이 아직 받아들이지 않은 바이트는 사라집니다. 따라서 종료를 open → draining → drained 또는 timed_out/failed 상태로 나눕니다.\n\nbegin_close는 첫 요청에서 기한을 고정하고 새로운 프레임 입력을 막습니다. 큐가 이미 비어 있으면 바로 drained입니다. 큐가 남아 있으면 쓰기 이벤트에서 배수하고, 타이머에서도 기한을 확인합니다. 쓰기 이벤트가 전혀 오지 않는 연결에서도 종료가 가능해야 합니다.\n\n반복 종료 요청이나 조금씩 들어오는 바이트가 기한을 새로 연장하면 자원을 무한히 붙들 수 있습니다. 기한은 첫 요청 기준으로 유지합니다. 상한에 도달하면 남은 큐를 포기하고 회계를 반환합니다. 통지 보존 노력과 유한한 자원 사용을 함께 설계하는 선택입니다.",
+      "body": "상대가 떠나 생존자에게 결과를 알리고 연결을 종료한다고 합시다. 결과를 큐에 넣은 직후 소켓을 닫으면 커널이 아직 받아들이지 않은 바이트는 사라집니다. 따라서 종료를 open → draining → drained 또는 timed_out/failed 상태로 나눕니다.\n\nbegin_close는 첫 요청에서 기한을 고정하고 새로운 프레임 입력을 막습니다. 큐가 이미 비어 있으면 바로 drained입니다. 큐가 남아 있으면 쓰기 이벤트에서 비워 내고, 타이머에서도 기한을 확인합니다. 쓰기 이벤트가 전혀 오지 않는 연결에서도 종료가 가능해야 합니다.\n\n반복 종료 요청이나 조금씩 들어오는 바이트가 기한을 새로 연장하면 자원을 무한히 붙들 수 있습니다. 기한은 첫 요청 기준으로 유지합니다. 상한에 도달하면 남은 큐를 포기하고 회계를 반환합니다. 통지 보존 노력과 유한한 자원 사용을 함께 설계하는 선택입니다.",
       "codes": [
         {
           "label": "처음 정한 종료 기한을 유지",
@@ -154,7 +154,7 @@
         "path": "server/reactor_relay.cpp",
         "symbol": "void send_result_frames",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -164,7 +164,7 @@
         "path": "server/reactor_relay.cpp",
         "symbol": "void send_result_frames",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -174,7 +174,7 @@
         "path": "server/reactor_relay.cpp",
         "symbol": "void send_result_frames",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -184,7 +184,7 @@
         "path": "server/reactor_relay.cpp",
         "symbol": "void send_result_frames",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -194,7 +194,7 @@
         "path": "server/reactor_relay.cpp",
         "symbol": "void send_result_frames",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {
@@ -208,7 +208,7 @@
         "path": "net/match_result.h",
         "symbol": "enum class ResultStatus",
         "invariant": "판정과 저장 확인의 사유를 구분하고, 결과 바이트도 같은 연결 FIFO를 통해 전달한다. 미확인 응답으로 프로필을 덮어쓰지 않는다.",
-        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 배수한다."
+        "mayDiffer": "학습 코드는 ChannelView와 경기 키가 있는 별도 ResultNotice를 사용한다. 현재 MATCH_RESULT는 RP 값과 상태 suffix를 보내며 Conn의 동적 tx와 Reactor 관심 변경으로 비워 낸다."
       }
     },
     {

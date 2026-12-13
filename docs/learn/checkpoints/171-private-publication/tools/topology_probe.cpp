@@ -10,8 +10,7 @@
 using namespace study_net;
 #define REQUIRE(x) do { if(!(x)){std::fprintf(stderr,"line %d: %s\n",__LINE__,#x);std::exit(1);} }while(false)
 
-// The fixture controls the entire small exchange. These blocking helpers are
-// not a general multi-client server: CTest supplies an external time limit.
+// Blocking read/write helpers for the deterministic two-endpoint topology fixture.
 bool write_exact(Socket& socket, const std::uint8_t* data, std::size_t size) {
     std::size_t done=0;
     while(done<size){

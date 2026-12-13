@@ -10,9 +10,7 @@
 
 namespace study_meta {
 
-// What the caller should do after inspecting an HTTP response status.
-// A retry decision is only a policy hint: it does not prove a server-side
-// write failed, so callers must not treat it as confirmation of state.
+// Retry classification derived from an HTTP response status or transport error.
 enum class HttpAction {
   inspect_receipt,  // 200: response may carry a receipt worth examining.
   retry,            // 429 / 5xx: retry candidate under this API policy.

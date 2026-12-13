@@ -22,7 +22,6 @@ int main(){
         if(game.lastLinesCleared!=(rescue?(kind==study_catalog::Kind::I?1:2):0))return 1;
         if(result!=(rescue?study_round::Step::locked:study_round::Step::game_over))return 1;
         if(rescue)for(auto cell:game.CurrentBlock().GetCellPositions())if(game.Grid()[cell.row][cell.column]!=0)return 1;
-        // Hash is a regression signal, not a proof against hash collisions.
         const auto hash=game.StateHash();const auto id=game.NextBlock().id;
         for(int i=0;i<20;++i){game.SubmitInput(INPUT_DROP|INPUT_RIGHT);game.Tick();if(game.StateHash()!=hash||game.NextBlock().id!=id||!game.IsGameOver())return 1;}
     }

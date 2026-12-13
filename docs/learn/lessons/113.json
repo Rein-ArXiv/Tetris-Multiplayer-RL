@@ -40,7 +40,7 @@
         {
           "kind": "scope",
           "title": "지속성의 조건",
-          "body": "SQLite의 저널과 synchronous 설정, OS와 저장 장치가 동기화 요청을 처리하는 방식이 지속성에 영향을 줍니다. 프로세스 종료 뒤 재열기 실험은 커밋·복구 경계를 배우는 검사입니다. 가능한 모든 전원·장치 고장을 보장하는 실험으로 확대하지 않습니다."
+          "body": "SQLite의 저널과 synchronous 설정, OS와 저장 장치가 동기화 요청을 처리하는 방식이 지속성에 영향을 줍니다. 프로세스 종료 뒤 재열기 실험은 커밋·복구 경계를 배우는 검사입니다."
         }
       ]
     },
@@ -152,7 +152,7 @@
       ],
       "reference": {
         "path": "meta/database.cpp",
-        "symbol": "sqlite3_exec(db_, \"COMMIT;\"",
+        "symbol": "Database::saveMatch(const MatchRecord& m",
         "invariant": "업무 변경 전체의 커밋 성공 뒤에만 저장 성공을 반환한다.",
         "mayDiffer": "실제 saveMatch는 RP snapshot·승패·BP·XP·양쪽 RP history를 묶는다. 학습의 지급 내역 테이블과 응답 필드는 다르다."
       }

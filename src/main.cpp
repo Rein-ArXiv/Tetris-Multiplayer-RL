@@ -890,6 +890,7 @@ int main(int argc, char** argv)
             // 동일하게 image_unload → renderer_shutdown → platform_shutdown →
             // net_shutdown 순서를 지킨다 (GL 객체는 컨텍스트가 살아 있을 때만
             // 지울 수 있다).
+            session.Close();
             for (ImageHandle h : playerIconCatalogHandles) image_unload(h);
             image_unload(iconDefaultPlayer);
             image_unload(iconDefaultOpponent);
@@ -1272,7 +1273,8 @@ int main(int argc, char** argv)
                 //      난 뒤 렌더 단계에서 FSM 이 전환되기 전이라도 추가 INPUT 금지.
                 if (session.isReady() && gameLocal && gameRemote && startDelay == 0 &&
                     gameOverState == GameOverState::None &&
-                    !gameLocal->gameOver && !gameRemote->gameOver)
+                    !gameLocal->gameOver && !gameRemote->gameOver &&
+                    (localTickNext - simTick < 4096))
                 {
                     // Fill ticks already sent by the stall heartbeat with zero.
                     auto tick = localTickNext;
@@ -2016,8 +2018,10 @@ int main(int argc, char** argv)
         if (app == AppMode::Account) {
             if (metaRefreshOp.valid() && metaRefreshOp.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
                 metaRefreshOp.get(); // Discard a pre-rotation response.
-            if (shopOp.valid() && shopOp.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+            if (shopOp.valid() && shopOp.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 shopOp.get();
+                shopBusy = false;
+            }
             if (accountOp.valid() && accountOp.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 const auto result = accountOp.get();
                 applyAccount(result);
@@ -2795,7 +2799,6 @@ int main(int argc, char** argv)
                     {
                         if (myGameOverChoice == net::GameOverChoice::Restart)
                         {
-                            session.ClearInputs();
                             localInputs.clear();
                             localTickNext = 0;
                             simTick = 0;
@@ -2836,11 +2839,10 @@ int main(int argc, char** argv)
                 draw_popup_panel(130, 250, 460, 190);
                 gui_text_center(360, 277, "GAME OVER", 60, WHITE);
                 gui_text_center(360, 365, "Starting new round...", 24, GRAY);
-                // Queue the new seed, then enter the local restart path.
-                // ClearInputs preserves queued SEED frames, but queue acceptance
-                // does not acknowledge peer receipt or bound the start skew.
-                // The current peer detects a changed seed value, not a round ID.
-                sessionSeed = (uint64_t)(platform_get_time() * 1000000.0) + rand();
+                // Generate a distinct rematch seed, clear prior inputs inside SendNewSeed, and queue SEED.
+                uint64_t nextSeed = (uint64_t)(platform_get_time() * 1000000.0) + rand();
+                if (nextSeed == sessionSeed) ++nextSeed;
+                sessionSeed = nextSeed;
                 session.SendNewSeed(sessionSeed);
                 gameOverState = GameOverState::RestartingGame;
             }
@@ -2861,7 +2863,6 @@ int main(int argc, char** argv)
             {
                 auto sp = session.params();
                 sessionSeed = sp.seed;
-                session.ClearInputs();
                 localInputs.clear(); localTickNext = 0; simTick = 0;
                 accumulator = 0.0;
                 startFlashTimer = 0.0f;
@@ -2892,6 +2893,14 @@ int main(int argc, char** argv)
                 localIpDone = false; publicIpLaunched = false;
                 cachedLocalIP.clear(); cachedPublicIP.clear();
                 session.ClearGameOverChoices();
+                lastHashSentTick = (uint32_t)-1;
+                desyncDetected = false;
+                desyncTick = 0;
+                summarySent_ = false;
+                haveMatchResult = false;
+                lastMatchResult = {};
+                linkLostActive = false;
+                quitDialogOpen = false;
                 gameOverState = GameOverState::None;
                 iconYou = resolvePlayerIcon(mySelectedIconId);
                 iconOpponent = iconDefaultOpponent;
@@ -3124,6 +3133,7 @@ int main(int argc, char** argv)
             (app == AppMode::Single    && gameSingle) ||
             (app == AppMode::BotSingle && gameSingle && gameBot) ||
             (app == AppMode::Net       && gameLocal && gameRemote);
+        if (!inGame) quitDialogOpen = false;
         if (inGame && !quitDialogOpen) {
             // 화면은 720x640. X 버튼은 우상단 2px 마진.
             if (gui_close_button(720 - 32 - 2, 2, 32)) {
@@ -3185,9 +3195,19 @@ int main(int argc, char** argv)
                 // Net: 세션 종료 → 상대에게 단절 전달 → 메뉴로. 단절만으로 패배를 기록하지 않는다.
                 if (app == AppMode::Net) {
                     session.Close();
+                    session.ClearGameOverChoices();
                     gameOverState = GameOverState::None;
                     gameOverTimer = 0;
                     localInputs.clear(); localTickNext = 0; simTick = 0;
+                    lastHashSentTick = (uint32_t)-1;
+                    desyncDetected = false;
+                    desyncTick = 0;
+                    summarySent_ = false;
+                    haveMatchResult = false;
+                    lastMatchResult = {};
+                    linkLostActive = false;
+                    localIpDone = false; publicIpLaunched = false;
+                    cachedLocalIP.clear(); cachedPublicIP.clear();
                     netMode = false; isHost = false; queueMode = false;
                     gameLocal.reset();
                     gameRemote.reset();
@@ -3231,6 +3251,11 @@ int main(int argc, char** argv)
     renderer_shutdown();
     platform_shutdown();
     if (publicIpTask.valid()) publicIpTask.wait();
+    if (shopOp.valid()) shopOp.wait();
+    if (metaRefreshOp.valid()) metaRefreshOp.wait();
+    if (accountOp.valid()) accountOp.wait();
+    if (botStartOp.valid()) botStartOp.wait();
+    if (botClaimOp.valid()) botClaimOp.wait();
     net::net_shutdown();
     return 0;
 }

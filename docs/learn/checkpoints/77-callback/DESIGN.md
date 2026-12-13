@@ -14,4 +14,3 @@ replace/unload는 바깥 스코프의 빈 optional<Pcm16> retired를 사용한�
 
 진단 대역은 실제 SDL 장치를 계속 pause하여 수동 콜백과 SDL 작업 스레드의 중첩을 막는다.
 일반 C++ new/delete 카운터와 잠금 깊이는 해당 스레드에서만 추적한다. 출력 판정은콜백밖.
-실제SDL스케줄링은별도playback_contract가연결하고,실시간최악지연이나Cmalloc까지증명하지않는다.

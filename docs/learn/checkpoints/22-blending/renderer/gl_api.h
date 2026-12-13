@@ -78,8 +78,7 @@ constexpr GLenum AttachedShaders = 0x8B85;
 constexpr GLenum CurrentProgram = 0x8B8D;
 constexpr GLenum InfoLogLength = 0x8B84;
 
-// Looks up an entry point. A non-null result alone does not prove support;
-// the caller also verifies the context version/features. Converting void* to a
+// Looks up a GL entry point for the verified context. Converting void* to a
 // function pointer is the platform (SDL) contract, not a universally
 // portable ISO rule.
 using Resolver = void* (*)(const char*);

@@ -64,7 +64,7 @@ int main() {
         p.reset(); p.reset(); require(f.deletes==1 && p.name()==0,"idempotent reset");
     }
     require(f.deletes==1,"no destructor double delete"); no_borrowed_deletion_or_binding();
-    for (const auto pair : {std::pair<GLuint,GLuint>{0,12},{11,0},{11,11}}) {
+    for (const auto& pair : {std::pair<GLuint,GLuint>{0,12},{11,0},{11,11}}) {
         f={}; Program p(gl); require(!p.link(pair.first,pair.second) && f.step==0 && !p.diagnostic().empty(),"input rejection");
     }
     f={}; f.zero=true;

@@ -32,7 +32,6 @@ ctest --test-dir out/study-159 -C Release --output-on-failure
 
 first-smoke/manifest.json, train.log, training.pt, result.json을 확인한다.
 manifest는 실제 인자 배열·예산·소스와 모듈 해시·Python/패키지 정보를 기록한다.
-정상 종료 전에 런타임이 사라졌다면 result.json이 없을 수 있으며 성공으로 간주하지 않는다.
 훈련 상태 파일은 완성한 업데이트마다 저장한다. 복원 자체는 TrainingRun.load 계약을 따른다.
 
 long은 같은 코드/모듈/Python/패키지의 성공한 smoke 폴더를 --smoke-run으로 요구한다.

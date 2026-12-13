@@ -92,7 +92,7 @@
         {
           "kind": "reference",
           "title": "잠재함수 shaping의 정책 보존 조건",
-          "body": "[Ng·Harada·Russell의 원 논문](https://ai.stanford.edu/~ang/papers/shaping-icml99.pdf)은 MDP에서 잠재함수 형태의 보상 변환이 최적 정책을 보존하는 조건을 다룹니다. 여기서는 고정된 함수·일치하는 할인·끝 항 처리를 직접 전개해 이해합니다. 구현한 학습기의 수렴이나 부분 관측 문제 해결을 보장하는 문장으로 확대하지 않습니다."
+          "body": "[Ng·Harada·Russell의 원 논문](https://ai.stanford.edu/~ang/papers/shaping-icml99.pdf)은 MDP에서 잠재함수 형태의 보상 변환이 최적 정책을 보존하는 조건을 다룹니다. 여기서는 고정된 함수·일치하는 할인·끝 항 처리를 직접 전개해 이해합니다."
         }
       ]
     },

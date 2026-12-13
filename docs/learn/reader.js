@@ -96,7 +96,7 @@
       body.innerHTML = doc.html;
       highlight(body);
       body.className = 'reference-document';
-      provenance.textContent = `상세 참고 원문 · ${doc.path} · 변환본 ${doc.sha256.slice(0, 10)} · 강의 작성 완료 표시가 아닙니다`;
+      provenance.textContent = `상세 참고 원문 · ${doc.path} · ${doc.sha256.slice(0, 10)}`;
       headings.replaceChildren(...doc.headings.map(item => option(item.id, `${'　'.repeat(Math.max(0, item.level - 1))}${item.title}`)));
       const found = doc.headings.find(item => (anchor && item.slug === anchor) || (headingTitle && item.title.startsWith(headingTitle)));
       if (found) { headings.value = found.id; jump(found.id); }
@@ -139,7 +139,8 @@
     codeText = source.text;
     document.getElementById('reader-copy').disabled = false;
     const rows = codeText.split('\n');
-    const identifier = /^[A-Za-z_]\w*$/.test(needle) ? new RegExp('\\b' + needle + '\\b') : null;
+    const escaped = needle ? needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+    const identifier = (needle && /^\w/.test(needle) && /\w$/.test(needle)) ? new RegExp('\\b' + escaped + '\\b') : null;
     const index = needle ? rows.findIndex(line => identifier ? identifier.test(line) : line.includes(needle)) : -1;
     const lines = document.createElement('pre'); lines.className = 'source-lines';
     rows.forEach((text, position) => {
@@ -155,9 +156,9 @@
     });
     body.className = 'reference-source'; body.replaceChildren(lines);
     const status = live ? `현재 작업 폴더 · ${new Date().toLocaleTimeString('ko-KR')} 확인`
-      : staticSite ? `배포본 ${window.LEARNING_SITE.release}의 소스 스냅샷 · 자동 실시간 갱신 아님`
-      : '보관 스냅샷 · 실시간 파일을 읽지 못했습니다';
-    provenance.textContent = `${status} · ${source.sha256.slice(0, 10)} · 강의 기준 코드와 세부가 다를 수 있습니다.${needle && index < 0 ? ' 요청한 심볼을 찾지 못했습니다. 파일 구조 변경을 확인하세요.' : ''}`;
+      : staticSite ? `배포본 ${window.LEARNING_SITE.release} 스냅샷`
+      : '보관 스냅샷';
+    provenance.textContent = `${status} · ${source.sha256.slice(0, 10)}${needle && index < 0 ? ' · 요청한 심볼을 찾지 못했습니다.' : ''}`;
     if (index >= 0) jump(`source-line-${index + 1}`);
   }
   // Preserve a visible DOM anchor across the synchronous column-width change.

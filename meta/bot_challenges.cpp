@@ -21,7 +21,8 @@ struct PreparedOpponent {
     std::shared_ptr<bot::BotOnnx> model;
     bool ready=false;
 };
-struct Ticket { int64_t player; uint64_t seed; PreparedOpponent opponent; Clock::time_point issued; };
+struct Ticket { int64_t player; uint64_t seed; PreparedOpponent opponent; Clock::time_point issued;
+    uint8_t busy_retries=0; };
 struct State {
     std::mutex mutex, verifier;
     std::unordered_map<std::string,Ticket> tickets;
@@ -90,10 +91,9 @@ void register_bot_challenges(httplib::Server& svr,Database& db,
             if(now-it->second.issued>std::chrono::minutes(15) || it->second.player==player->id)it=state->tickets.erase(it);
             else ++it;
         }
-        if(state->tickets.size()>=256) {
-            auto oldest=std::min_element(state->tickets.begin(),state->tickets.end(),
-                [](const auto& a,const auto& b){return a.second.issued<b.second.issued;});
-            state->tickets.erase(oldest);
+        if(state->tickets.size()>=4096) {
+            error(res,503,"challenge_capacity");
+            return;
         }
         state->tickets.emplace(*ticket,Ticket{player->id,seed,*entry,now});
         reply(res,200,"{\"ticket\":\""+*ticket+"\",\"seed\":"+std::to_string(seed)+
@@ -129,8 +129,22 @@ void register_bot_challenges(httplib::Server& svr,Database& db,
         if(!bot::decode_inputs(proto::find_string(req.body,"inputs_hex"),inputs)){error(res,400,"invalid_replay");return;}
         if(std::chrono::duration<double>(elapsed).count()+0.25 < inputs.size()/60.0){error(res,409,"replay_too_fast");return;}
         // One replay verification at a time. Never queue expensive jobs behind each other.
+        auto charge_busy = [&]() -> bool {
+            std::lock_guard<std::mutex> lock(state->mutex);
+            auto it=state->tickets.find(id);
+            if(it==state->tickets.end()) return false;
+            if(++it->second.busy_retries>3) {
+                state->tickets.erase(it);
+                return false;
+            }
+            return true;
+        };
         std::unique_lock<std::mutex> worker(state->verifier,std::try_to_lock);
-        if(!worker.owns_lock()){res.set_header("Retry-After","2");error(res,503,"verifier_timeout");return;}
+        if(!worker.owns_lock()){
+            if(charge_busy()) res.set_header("Retry-After","2");
+            error(res,503,"verifier_timeout");
+            return;
+        }
         // Sessions were prepared at startup. Replacing a path cannot change an issued match.
         // All shared inference uses the verifier lock held above.
         auto picker=[&](const SimGame& sim,int& col,int& rot){
@@ -139,7 +153,9 @@ void register_bot_challenges(httplib::Server& svr,Database& db,
         };
         const auto result=bot::verify_result(ticket.seed,ticket.opponent.profile,inputs,picker);
         if(result==bot::Verification::busy) {
-            res.set_header("Retry-After","2");error(res,503,"verifier_timeout");return;
+            if(charge_busy()) res.set_header("Retry-After","2");
+            error(res,503,"verifier_timeout");
+            return;
         }
         if(result==bot::Verification::policy_unavailable) {
             error(res,503,"policy_unavailable");return;

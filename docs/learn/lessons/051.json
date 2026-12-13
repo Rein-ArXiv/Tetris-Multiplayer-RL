@@ -89,8 +89,7 @@
         "path": "src/sim_game.cpp",
         "symbol": "garbageRng((seed ? seed : 0xC0FFEE123456789ull)",
         "invariant": "게임의0 정규화 뒤 XOR로 가비지 초기 값을 유도한다.",
-        "mayDiffer": "태그나 엔진이 바뀌면 과거 수열과의 호환 정책도 달라진다.",
-        "omitted": "이 XOR만으로 통계적 독립이나 수열의 충분한 간격을 증명하지 않는다."
+        "mayDiffer": "태그나 엔진이 바뀌면 과거 수열과의 호환 정책도 달라진다."
       }
     },
     {

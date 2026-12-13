@@ -20,7 +20,6 @@ python python/export_policy.py /path/to/training.pt /path/to/policy.onnx \
 출력 이름·순서·dtype·고정 shape, 그래프 구조, 포함된 weights와 실제 CPU 추론이
 통과한 후보만 같은 디렉터리의 목적지로 원자적으로 교체한다. exporter/checker/
 수치 비교/교체 이전 실패는 기존 목적지를 보존한다. 단일 작성자 계약이며
-부모 디렉터리 fsync나 전원 장애 이후 내구성까지 보장하지 않는다.
 
 ONNX는 이 추론 그래프와 가중치의 산출물이다. optimizer, rollout, RNG를 복구하는
 훈련 checkpoint와 다르다. 검사한 관측 집합의 수치/행동 일치와 전체 게임 성능,

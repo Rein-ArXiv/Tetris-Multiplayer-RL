@@ -34,7 +34,6 @@ cmake --build out/study-28-sdl
   main의 selected가 선택 종류를 기억하고 run_session에는 기하 데이터만 넘긴다.
 - valid_shape: 4×4 범위 확인 후 중복·상하좌우 연결성 검사. 대각선은 간선이 아니다.
 - valid_catalog: ID1~7·대문자 한 바이트 이름·중복·모양 구조·20×10 안의 초기 배치.
-  이름과 Kind의 의미 대응·정확한 T/J 형상·게임 충돌까지 보장하지 않는다.
 - src/catalog_demo.cpp: 전 종류의 인덱스·ID·기준점·4×4 도식 출력.
 - tests/catalog_contract.cpp: 종류별 독립 마스크·조회·값 복사·잘못된 표 검사.
   1820개 네 칸 집합과 각24순열의 연결성을 비트 보드 oracle과 비교한다.

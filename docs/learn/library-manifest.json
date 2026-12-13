@@ -14,7 +14,7 @@
     },
     "part1": {
       "path": "docs/blog/part1-deterministic-simulation.md",
-      "sha256": "0099653ce692e5c333c9b4aabbc46386d0d96851c2e656c64798790e65557c2f",
+      "sha256": "a73763b80417dbaa65cb33548017769e818df8b8b0b09a7622330bfdbaa4682f",
       "lines": 3399,
       "codeBlocks": 87
     },
@@ -32,20 +32,20 @@
     },
     "part4": {
       "path": "docs/blog/part4-game-wrapper-and-loop.md",
-      "sha256": "b077f47e632ee5cf00d9568c1b3bef1dd033961273ab46e827b778eed57b7b7a",
-      "lines": 2568,
+      "sha256": "e84b16edf3617c684bba617e71124545b0c9f9904977dcaaf231726ce60ff86c",
+      "lines": 2584,
       "codeBlocks": 63
     },
     "part5": {
       "path": "docs/blog/part5-audio.md",
-      "sha256": "9bb3a078a18515d423062dc7534043bf021c8aa5396e349bc391f08a565b9e9f",
-      "lines": 2623,
+      "sha256": "e1e404d234df472f2b2ed8d27bebaa033c675d4acc0d539fffbb2b939a60d9e1",
+      "lines": 2622,
       "codeBlocks": 60
     },
     "part6": {
       "path": "docs/blog/part6-lockstep-networking.md",
-      "sha256": "38aa433996b1f03750a91f6d5136a39d3fec8ecb7944ddd838970583cbec2562",
-      "lines": 3751,
+      "sha256": "2361418fdd2412a167862bcbc61a8acf3704decd56b4d73c5172d96f7069aefd",
+      "lines": 3783,
       "codeBlocks": 93
     },
     "part7": {
@@ -68,8 +68,8 @@
     },
     "part10": {
       "path": "docs/blog/part10-meta-and-ranking.md",
-      "sha256": "1f4f8a8f547bdf234e2624d070f6043166004d89a30b70a3a199d2d10b98b676",
-      "lines": 3296,
+      "sha256": "0fc8f0dfc6d78c011f27ad84b08a6a7ce7aba1195f06e821fca8491e7afe87db",
+      "lines": 3300,
       "codeBlocks": 71
     },
     "part11": {
@@ -80,8 +80,8 @@
     },
     "part12": {
       "path": "docs/blog/part12-hardening-and-release.md",
-      "sha256": "e896076c6708a505fab93c4f5aa0ac9cc82c69dcc427f4ed56bd0301a74e701c",
-      "lines": 1963,
+      "sha256": "560a58af8c163b5dda0550eac3f1ef315eb833739f710694d3a768cfa10b70bb",
+      "lines": 1978,
       "codeBlocks": 51
     },
     "part13": {
@@ -119,12 +119,6 @@
       "sha256": "0280d69bcd95456db3154eb6996bcefcacfc91f012abb1e786a9f05faa6fe229",
       "lines": 595,
       "codeBlocks": 8
-    },
-    "additional-audit-findings": {
-      "path": "docs/additional-audit-findings.md",
-      "sha256": "b77cd66ba9f533c80465180b70347ec240b016962adfe8cd12bfb61840de7993",
-      "lines": 13,
-      "codeBlocks": 0
     },
     "architecture-quality-review": {
       "path": "docs/architecture-quality-review.md",
@@ -170,7 +164,7 @@
     },
     "release-readiness": {
       "path": "docs/release-readiness.md",
-      "sha256": "cf3f7313a8b22568d96a37f00af7c492d33966bb48202c867c6c69c3381ad8b0",
+      "sha256": "66e9ca8d1086d8164d04448625529e6636ed89d11bfb71d092f17142f13dbc1d",
       "lines": 170,
       "codeBlocks": 4
     },
@@ -182,29 +176,21 @@
     }
   },
   "sources": {
-    "CMakeLists.txt": {
-      "sha256": "84a94c02580d09370296d00afc01d95f2bbcd9e8debb107890867aed22b01d9f",
-      "lines": 851
-    },
-    "CMakePresets.json": {
-      "sha256": "3f702cffb17accf2b926014a8a9d8a1097a38e592f68bc2b72bf022434902c00",
-      "lines": 143
-    },
     "audio/audio.cpp": {
-      "sha256": "1ff70a67dfdcec77b3cb30e832d6e17ba9e3d473b53f8e53924d1e0fadba054c",
-      "lines": 507
+      "sha256": "54eb20f980d22db4270549ae28d3040aa210bbb6cbb484216676612eca60690b",
+      "lines": 506
     },
     "audio/audio.h": {
       "sha256": "0c98afe8b8db6e5b79126f4726bb719fff0fdfe80e6441a9c2da3dcd1045674d",
       "lines": 54
     },
     "audio/mix_s16.h": {
-      "sha256": "0f33048de277e3f00295acb5cfc30629860a2db84522966512bcff750dfc4145",
-      "lines": 54
+      "sha256": "17416e9e789db707579348507f6de07c55b0c9f784a878d506ca38394f297356",
+      "lines": 53
     },
     "audio/mp3_decode.cpp": {
-      "sha256": "9ad40a0a7d505901e4fe0711b69c7be97d8eeda85f8b19e1194c62b31a2718bb",
-      "lines": 222
+      "sha256": "a009bd1691dc3ee37b781918e0eb5fd367a3e7ed7176b55f8e98712b830a3397",
+      "lines": 221
     },
     "audio/mp3_decode.h": {
       "sha256": "bd879209798bca0c331437ff9d95edc8c39861ec456ba7228b103892d46dcf2a",
@@ -283,8 +269,16 @@
       "lines": 52
     },
     "cmake/TetrisOnnxRuntime.cmake": {
-      "sha256": "f621fd7709dafe883ad6a6c620165566b22ae7503c098c5b610fd73386c0dc43",
-      "lines": 112
+      "sha256": "b43aee651e25a76eac4ec1a274b5365b9f6cc46128287a984f44af578ef1ac06",
+      "lines": 111
+    },
+    "CMakeLists.txt": {
+      "sha256": "84a94c02580d09370296d00afc01d95f2bbcd9e8debb107890867aed22b01d9f",
+      "lines": 851
+    },
+    "CMakePresets.json": {
+      "sha256": "f589da2e4fbe8b7971aa5d5505771de60ab796ebb3369ae4eacb2bd9cd1f29a9",
+      "lines": 148
     },
     "core/constants.h": {
       "sha256": "ca9bf261b781948b73191167577784098787ea9f107fee9e7618d7e84531c32a",
@@ -347,16 +341,16 @@
       "lines": 89
     },
     "meta/api_server.cpp": {
-      "sha256": "9a3cff0378e59cc17d5761f0b0956d6c7d6e28b38b63f26442b1e0a05f01db6d",
-      "lines": 521
+      "sha256": "ae0f1469f542cbbf68a389b5e74b459d567e74084ca94314ff1b477fe2362a28",
+      "lines": 568
     },
     "meta/api_server.h": {
       "sha256": "0960c5821f42a0e1410e9d00931f412976f4152619bab5462adc690b0e939e86",
       "lines": 43
     },
     "meta/bot_challenges.cpp": {
-      "sha256": "cadf4365b9bde65a29720ab58e5810d10b200d661d970ee217dc244d813ec4a8",
-      "lines": 163
+      "sha256": "3633eaf60d5b5a27060e45cbe6cd33a850496595012d310962b90da7e82b4181",
+      "lines": 179
     },
     "meta/credentials.cpp": {
       "sha256": "884fb179b8b29e1c48f7020c936bd719487b0d112dc2adfc2911a1e22cb71583",
@@ -383,11 +377,11 @@
       "lines": 61
     },
     "meta/http_client.cpp": {
-      "sha256": "bd56dbf853c815c785bdd7679c64a828ca4799aeb93299dee607ff216ab7d444",
-      "lines": 489
+      "sha256": "16abc02d37c0fe4d8df63e97ede146a3dac8f5b49dcf3b0889c05e595b4a33f6",
+      "lines": 486
     },
     "meta/http_client.h": {
-      "sha256": "be29745e449723686113e563834f5bb2f499387dcfb4827a4785a7eb92dff6e5",
+      "sha256": "60ba9cc714efd54d47d25899430723d387c8b0abde5730c70be1aceea06d6f8a",
       "lines": 140
     },
     "meta/json_input.h": {
@@ -479,15 +473,15 @@
       "lines": 352
     },
     "net/session.cpp": {
-      "sha256": "042b6fcf755a1017f946b5bd4ebd9c740fa1cd0b33283efadcfff66c5fad2318",
-      "lines": 1345
+      "sha256": "25e45bf9b4f2a4b0aca959276dd565b5fe2b57be2413f91dcaa453cd99c9a2a0",
+      "lines": 1378
     },
     "net/session.h": {
       "sha256": "575a27312e9fec574bf67e67a306bcf2726698d8d055da7e18f52a8737336423",
       "lines": 306
     },
     "net/socket.cpp": {
-      "sha256": "f0093d9fbdb0d897a6432ca0d72cd3b5f472a6bca570e6ae901c031a4cdbd595",
+      "sha256": "f7cafae9997c21e0beae69112c2253d602a47b9edaadc2b086e2a8e8844268c1",
       "lines": 610
     },
     "net/socket.h": {
@@ -743,8 +737,8 @@
       "lines": 104
     },
     "python/tools/relay_capacity.py": {
-      "sha256": "51b2c9417691fe239e41b6d78c3b51a3f5f84bdc2aa10f01990c717987b081da",
-      "lines": 231
+      "sha256": "54fee97df1a03e5c86fa03230db229c1c00fc9bca4f17d9867ddb3a38018aa41",
+      "lines": 242
     },
     "python/tools/relay_shard_bench.py": {
       "sha256": "8508969b0860e55c56398dd8082d3cb482d8658f6cc152c8de8eef3af1a2fadb",
@@ -927,8 +921,8 @@
       "lines": 104
     },
     "scripts/release_win.ps1": {
-      "sha256": "41772650e4bec93fe5bfa5669ed1a72603fbf56d156988639db6f077cd3822b5",
-      "lines": 140
+      "sha256": "06e7548e7247e96d71bc1dcbebd8da5478fd475406df4e34397c1675378e945f",
+      "lines": 144
     },
     "server/byte_budget.h": {
       "sha256": "a2f6c49c9b6c6fdc322e643ca48bf53c2969eafec0c993e2a800721afebf6ac1",
@@ -991,8 +985,8 @@
       "lines": 128
     },
     "server/reactor_relay.cpp": {
-      "sha256": "ca491c05f67f6974fcefddd9cfe5807a4cea59ebbcd00c2944f90dcb7780b62e",
-      "lines": 2754
+      "sha256": "89c830549edfbd15c38f1f7117fb4c039402d7bc5b3fd03869783a6e23d3a713",
+      "lines": 2769
     },
     "server/relay.cpp": {
       "sha256": "e7b21e04f28a8e7ee35ea8cec2469c0a2be41f281fa5d6f1b43658deb0030b11",
@@ -1031,8 +1025,8 @@
       "lines": 125
     },
     "server/wss_gateway.cpp": {
-      "sha256": "b83daa4a6859b6c70c0025fb142b1c75e6f788f3078f2e2ad58e449be29ec2dc",
-      "lines": 257
+      "sha256": "4f65f7656a794179746cb960ba41b65f918e17a3023dced01e3cba052e484364",
+      "lines": 266
     },
     "src/account_screen.cpp": {
       "sha256": "41591e075b3d6953c18fb27700a7843d9291e0d499bba80dc100f964a5a61050",
@@ -1071,8 +1065,8 @@
       "lines": 30
     },
     "src/main.cpp": {
-      "sha256": "b3eab4f8bed681633378c12fa7546644604c45a06e503caa42421dc6b9f4a608",
-      "lines": 3236
+      "sha256": "b54a541a40dde3ac1d3a25de47a1a9284855727f23de2e9f7a9569d334143fd7",
+      "lines": 3261
     },
     "src/position.cpp": {
       "sha256": "6639db4a4217587ab65eeee0ea575fbc04c9f222ad3ecfd090e6ae319e2a8730",
@@ -1099,7 +1093,7 @@
       "lines": 105
     },
     "src/sim_game.cpp": {
-      "sha256": "890b7fa6e4ba4924958e9d241e565be6a6ee4a7019fb7aee53a183c8b91db0e5",
+      "sha256": "06b1cbd55594b729a3dd71be28bcdc46af4dc0d154beb397ad393def6563c244",
       "lines": 584
     },
     "src/sim_game.h": {

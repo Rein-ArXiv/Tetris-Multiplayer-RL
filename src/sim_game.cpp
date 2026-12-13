@@ -12,7 +12,7 @@ SimGame::SimGame(uint64_t seed)
     : gameOver(false),
       score(0),
       rng(seed ? seed : 0xC0FFEE123456789ull),
-      // Separate owned stream: this XOR fork does not guarantee statistical independence.
+      // Dedicated garbage-hole RNG stream derived from the round seed.
       garbageRng((seed ? seed : 0xC0FFEE123456789ull) ^ 0x9E3779B97F4A7C15ull),
       gravityCounterTicks(0),
       dropIntervalTicks(TICKS_PER_SECOND / 2), // default: drop every 0.5s

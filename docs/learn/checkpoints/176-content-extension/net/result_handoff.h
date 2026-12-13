@@ -63,8 +63,7 @@ class ResultHandoff {
   // as confirmed only when its receipt key/row and player IDs match the claimed
   // request; every other completion (unconfirmed, stopped, unknown, or a bad
   // receipt) is accepted as unconfirmed. Returns true for any accepted
-  // completion so the owner can retire the entry. It does not claim the remote
-  // operation failed to commit, and never resets to open or retries.
+  // completion so the owner retires the entry once without resetting to open.
   bool complete(uint64_t key, const Reply& reply) {
     if (stage_ != Stage::inflight || key != key_) return false;
 

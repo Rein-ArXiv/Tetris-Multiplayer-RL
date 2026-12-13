@@ -31,6 +31,7 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <list>
 #include <unordered_map>
 #include <utility>
 
@@ -111,41 +112,74 @@ bool valid_match_uuid(const std::string& s)
 // Off by default: arbitrary forwarding headers cannot buy a fresh rate bucket.
 // With an explicitly trusted local proxy, use only its rightmost appended XFF.
 // CF-Connecting-IP is intentionally ignored: ordinary proxies may pass it through.
-std::string rate_limit_key(const httplib::Request& req, bool trust_proxy)
+std::string rate_limit_key(const httplib::Request& req, bool trust_proxy, int ipv6_bits = 64)
 {
     // httplib stores fields in an unordered_multimap. Duplicate fields have
     // no portable wire order, so require a single proxy-generated field.
-    if (trust_proxy && core::is_loopback(req.remote_addr) &&
-        req.get_header_value_count("X-Forwarded-For") == 1) {
-        auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
-        if (!ip.empty()) return core::ip_bucket_from_text(ip);
+    if (trust_proxy && core::is_loopback(req.remote_addr)) {
+        if (req.get_header_value_count("X-Forwarded-For") == 1) {
+            auto ip = core::forwarded_address(req.get_header_value("X-Forwarded-For"));
+            if (!ip.empty()) return core::ip_bucket_from_text(ip, ipv6_bits);
+        }
+        return "invalid-xff";
     }
-    return core::ip_bucket_from_text(req.remote_addr);
+    return core::ip_bucket_from_text(req.remote_addr, ipv6_bits);
 }
 
 // A bounded table and capped counters in a fixed-duration window anchored at
 // each address's first accepted request. This is not a sliding-window log.
 // Rejected traffic cannot extend that window or grow the table indefinitely.
 class RequestBudget {
-    struct Bucket { int64_t start; unsigned hits; };
+    struct Bucket {
+        int64_t start;
+        unsigned hits;
+        std::list<std::string>::iterator age_it;
+        std::list<std::string>::iterator probe_it;
+        bool in_probe;
+    };
+    std::list<std::string> age_order_;
+    std::list<std::string> single_hit_probes_;
     std::unordered_map<std::string, Bucket> buckets_;
+
+    void erase_it(std::unordered_map<std::string, Bucket>::iterator it) {
+        if (it == buckets_.end()) return;
+        age_order_.erase(it->second.age_it);
+        if (it->second.in_probe) single_hit_probes_.erase(it->second.probe_it);
+        buckets_.erase(it);
+    }
 public:
     bool allow(const std::string& key, int64_t now, unsigned limit, int64_t seconds) {
-        if (buckets_.size() >= 4096) {
-            for (auto it = buckets_.begin(); it != buckets_.end();) {
-                if (now - it->second.start >= seconds) it = buckets_.erase(it);
-                else ++it;
-            }
+        if (key.empty() || limit == 0) return false;
+        while (!age_order_.empty()) {
+            auto front_it = buckets_.find(age_order_.front());
+            if (front_it == buckets_.end() || now - front_it->second.start < seconds) break;
+            erase_it(front_it);
         }
         auto it = buckets_.find(key);
+        if (it != buckets_.end() && now - it->second.start >= seconds) {
+            erase_it(it);
+            it = buckets_.end();
+        }
         if (it == buckets_.end()) {
-            if (buckets_.size() >= 4096) return false;
-            it = buckets_.emplace(key, Bucket{now, 0}).first;
+            if (buckets_.size() >= 4096) {
+                // O(1) eviction of 1-hit drive-by flood probes only; never evict
+                // multi-hit or saturated buckets before their window expires.
+                if (single_hit_probes_.empty()) return false;
+                erase_it(buckets_.find(single_hit_probes_.front()));
+            }
+            age_order_.push_back(key);
+            auto age_it = std::prev(age_order_.end());
+            single_hit_probes_.push_back(key);
+            auto probe_it = std::prev(single_hit_probes_.end());
+            it = buckets_.emplace(key, Bucket{now, 0, age_it, probe_it, true}).first;
         }
         auto& bucket = it->second;
-        if (now - bucket.start >= seconds) bucket = {now, 0};
         if (bucket.hits >= limit) return false;
         ++bucket.hits;
+        if ((bucket.hits > 1 || bucket.hits >= limit) && bucket.in_probe) {
+            single_hit_probes_.erase(bucket.probe_it);
+            bucket.in_probe = false;
+        }
         return true;
     }
 };
@@ -176,7 +210,7 @@ bool ApiServer::listen(const std::string& host, int port)
     svr.set_payload_max_length(64 * 1024);
 
     std::mutex budget_mu;
-    RequestBudget relayRequests, publicRequests, guests, botStarts, gameStarts, accountChanges;
+    RequestBudget relayRequests, publicRequests, guests, botStarts, botClaims, gameStarts, accountChanges;
     GameTickets gameTickets;
     // Guests create durable rows: give them a separate, much smaller budget.
     svr.set_pre_routing_handler(
@@ -185,25 +219,30 @@ bool ApiServer::listen(const std::string& host, int port)
                 credentials::equal_secret(req.get_header_value("X-Relay-Secret"), relay_secret_);
             const int64_t now = std::chrono::duration_cast<std::chrono::seconds>(
                 std::chrono::steady_clock::now().time_since_epoch()).count();
-            const std::string ip = rate_limit_key(req, trust_loopback_proxy_);
+            const std::string ip = rate_limit_key(req, trust_loopback_proxy_, 64);
+            const std::string siteKey = rate_limit_key(req, trust_loopback_proxy_, 48);
             std::lock_guard<std::mutex> lk(budget_mu);
             int retry = 1;
             bool allowed = (trustedRelay ? relayRequests : publicRequests).allow(ip,
                                           now, trustedRelay ? 512 : 60, 1);
             if (allowed && req.method == "POST" && req.path == "/v1/guest") {
-                allowed = guests.allow(ip, now, 10, 60);
+                allowed = guests.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (allowed && req.method == "POST" && req.path == "/v1/bots/challenge") {
-                allowed = botStarts.allow(ip, now, 5, 60);
+                allowed = botStarts.allow(siteKey, now, 5, 60);
+                retry = 60;
+            }
+            if (allowed && req.method == "POST" && req.path == "/v1/bots/claim") {
+                allowed = botClaims.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (allowed && req.method == "POST" && req.path == "/v1/game-tickets") {
-                allowed = gameStarts.allow(ip, now, 10, 60);
+                allowed = gameStarts.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (allowed && req.method == "POST" && req.path.rfind("/v1/account/",0)==0) {
-                allowed = accountChanges.allow(ip, now, 10, 60);
+                allowed = accountChanges.allow(siteKey, now, 10, 60);
                 retry = 60;
             }
             if (!allowed) {
@@ -212,6 +251,14 @@ bool ApiServer::listen(const std::string& host, int port)
                 return httplib::Server::HandlerResponse::Handled;
             }
             return httplib::Server::HandlerResponse::Unhandled;
+        });
+
+    svr.Options(R"(/v1/leaderboard|/healthz)",
+        [](const httplib::Request&, httplib::Response& res) {
+            res.set_header("Access-Control-Allow-Origin", "*");
+            res.set_header("Access-Control-Allow-Methods", "GET, OPTIONS");
+            res.set_header("Access-Control-Allow-Headers", "Content-Type");
+            res.status = 204;
         });
 
     if (bot_rewards_) register_bot_challenges(svr, db_, gen_token);
